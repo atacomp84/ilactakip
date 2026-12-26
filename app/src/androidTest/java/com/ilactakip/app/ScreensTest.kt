@@ -1,5 +1,6 @@
 package com.ilactakip.app
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -10,6 +11,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -39,12 +41,14 @@ class ScreensTest {
 
     @Test fun sayfalarSigar() {
         val store = Store.get(c)
+        val nm = c.getSystemService(NotificationManager::class.java)
+        nm.cancelAll()
         store.medicines.forEach { store.delete(it.id) }
         val now = LocalTime.now().let { it.hour * 60 + it.minute }
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
         page("1-bos", "İlaç ekle")
-        tap("+  İlaç ekle")
+        tap("+ İlaç ekle")
         get(By.clazz("android.widget.EditText"), "ad kutusu").text = "Kolesterol ilacı"
         page("2-ad", "Geri", "İlacın adı ne?", "Devam")
         tap("Devam")
@@ -68,7 +72,9 @@ class ScreensTest {
         store.save(Medicine("b", "Şeker ilacı", null, listOf(DoseTime(now, 0))))
         Alarms.changed(c)
         get(By.textContains("Şimdi içilecek"), "sırası gelen ilaç"); Thread.sleep(600); shot("8-liste")
-        Thread.sleep(3000)
+        val end = System.currentTimeMillis() + 30_000
+        while (nm.activeNotifications.isEmpty() && System.currentTimeMillis() < end) Thread.sleep(200)
+        assertTrue("$prefix: alarm çalmadı", nm.activeNotifications.isNotEmpty())
         c.startActivity(Intent(c, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         page("9-alarm", "İlaç vakti", "Şeker ilacı", "Sonra 1 ilaç daha var", "Aldım", "10 dakika sonra hatırlat")
     }

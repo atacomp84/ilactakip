@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -48,7 +49,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
 import kotlinx.coroutines.launch
 import java.io.File
@@ -81,9 +81,13 @@ fun big(size: Int): TextUnit = with(LocalDensity.current) { size.dp.toSp() }
 fun ColumnScope.ScrollArea(content: @Composable ColumnScope.() -> Unit) {
     val state = rememberScrollState()
     val scope = rememberCoroutineScope()
-    Column(Modifier.weight(1f).verticalScroll(state), Arrangement.spacedBy(12.dp), content = content)
-    if (state.canScrollForward) BigButton("Aşağıda devamı var  ↓", 22.sp, 56.dp, Yellow, Navy) {
-        scope.launch { state.animateScrollBy(state.viewportSize * 0.8f) }
+    // Düğme içeriğin üstüne biner: yer kaplasaydı, sığan bir sayfayı kendisi taşırabilirdi.
+    Box(Modifier.weight(1f)) {
+        Column(Modifier.fillMaxSize().verticalScroll(state), Arrangement.spacedBy(12.dp), content = content)
+        if (state.canScrollForward) BigButton("Aşağıda devamı var  ↓", big(22), 56.dp, Yellow, Navy,
+            Modifier.align(Alignment.BottomCenter)) {
+            scope.launch { state.animateScrollBy(state.viewportSize * 0.7f) }
+        }
     }
 }
 

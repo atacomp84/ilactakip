@@ -202,9 +202,12 @@ private fun TodayScreen(resumed: Int, go: (String) -> Unit) {
                     .forEach { d -> DoseCard(d, d.key in store.taken, now) { Alarms.setTaken(c, d, it) } }
             }
         }
-        BigButton("+  İlaç ekle", big(26), 68.dp, Navy, Color.White) { go("add") }
-        if (store.version.intValue >= 0 && store.medicines.isNotEmpty())
-            BigButton("Düzenle / Sil", big(24), 60.dp, Color.White, Navy, border = BorderStroke(2.dp, Navy)) { go("manage") }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BigButton("+ İlaç ekle", big(22), 72.dp, Navy, Color.White, Modifier.weight(1f)) { go("add") }
+            if (store.version.intValue >= 0 && store.medicines.isNotEmpty())
+                BigButton("Düzenle / Sil", big(22), 72.dp, Color.White, Navy, Modifier.weight(1f),
+                    border = BorderStroke(2.dp, Navy)) { go("manage") }
+        }
     }
 }
 
