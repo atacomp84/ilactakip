@@ -3,7 +3,6 @@ package com.ilactakip.app
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
-import android.app.TimePickerDialog
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -22,9 +21,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,10 +33,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,6 +56,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -91,11 +91,14 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             AppTheme {
-                // null: liste, "": yeni ilaç, diğer: düzenlenen ilacın kimliği
-                var editing by rememberSaveable { mutableStateOf<String?>(null) }
-                val id = editing
-                if (id == null) TodayScreen(resumed.intValue) { editing = it }
-                else EditScreen(id) { editing = null }
+                // "today", "manage", "add" ya da düzenlenen ilaç için "edit:<kimlik>"
+                var screen by rememberSaveable { mutableStateOf("today") }
+                when {
+                    screen == "today" -> TodayScreen(resumed.intValue) { screen = it }
+                    screen == "manage" -> ManageScreen({ screen = "edit:$it" }) { screen = "today" }
+                    screen == "add" -> EditFlow(null) { screen = "today" }
+                    else -> key(screen) { EditFlow(screen.removePrefix("edit:")) { screen = "manage" } }
+                }
             }
         }
     }
@@ -141,14 +144,35 @@ private fun findProblem(c: Context): Problem? {
     }
 }
 
+private val PagePadding = PaddingValues(20.dp, 12.dp)
+
 @Composable
-private fun TodayScreen(resumed: Int, edit: (String) -> Unit) {
+private fun Page(content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxSize().background(Ground).safeDrawingPadding().padding(PagePadding),
+    Arrangement.spacedBy(14.dp), content = content
+)
+
+@Composable
+private fun Title(text: String) = Text(text, fontSize = big(34), fontWeight = FontWeight.ExtraBold, color = Navy)
+
+@Composable
+private fun BackRow(note: String = "", back: () -> Unit) {
+    BackHandler(onBack = back)
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        TextButton(back, Modifier.heightIn(min = 52.dp), contentPadding = PaddingValues(0.dp, 0.dp, 24.dp, 0.dp)) {
+            Text("‹ Geri", fontSize = big(24), fontWeight = FontWeight.SemiBold, color = Blue)
+        }
+        Text(note, fontSize = big(22), fontWeight = FontWeight.SemiBold, color = Muted)
+    }
+}
+
+@Composable
+private fun TodayScreen(resumed: Int, go: (String) -> Unit) {
     val c = LocalContext.current
     val store = Store.get(c)
     val zone = ZoneId.systemDefault()
     var now by remember(resumed) { mutableLongStateOf(System.currentTimeMillis()) }
     var asked by remember { mutableIntStateOf(0) }
-    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { asked++ }
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(c).areNotificationsEnabled())
@@ -158,93 +182,143 @@ private fun TodayScreen(resumed: Int, edit: (String) -> Unit) {
     val problem = remember(resumed, asked, now) { findProblem(c) }
     val date = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
 
-    Column(Modifier.fillMaxSize().background(Ground).safeDrawingPadding().padding(20.dp, 16.dp),
-        Arrangement.spacedBy(16.dp)) {
+    Page {
         Column {
             Text(date.format(DateTimeFormatter.ofPattern("d MMMM EEEE", Locale.forLanguageTag("tr"))),
-                fontSize = 20.sp, color = Muted)
-            Text("Bugünün ilaçları", fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, color = Navy)
+                fontSize = big(20), color = Muted)
+            Title("Bugünün ilaçları")
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-            if (problem != null) Surface(shape = RoundedCornerShape(22.dp), color = Color.White,
-                border = BorderStroke(3.dp, Rust)) {
-                Column(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
-                    Text(problem.text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Rust)
-                    BigButton(problem.button, 24.sp, 60.dp, Rust, Color.White) { problem.fix(c) }
-                }
+        ScrollArea {
+            if (problem != null) Card(BorderStroke(3.dp, Rust)) {
+                Text(problem.text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Rust)
+                BigButton(problem.button, 24.sp, 60.dp, Rust, Color.White) { problem.fix(c) }
             }
             key(store.version.intValue) {
                 val doses = Engine.doses(store.medicines, date, zone)
                 if (doses.isEmpty()) Text("Henüz ilaç yok. Aşağıdaki düğmeyle ilk ilacı ekleyin.",
                     fontSize = 24.sp, color = Muted)
-                doses.forEach { d -> DoseRow(d, d.key in store.taken, now, { edit(d.medicine.id) }, { deleting = d.medicine.id }) { Alarms.setTaken(c, d, it) } }
+                // Şimdi içilecek ilaç hep en üstte durur.
+                doses.sortedBy { if (isCurrent(it, it.key in store.taken, now)) 0 else 1 }
+                    .forEach { d -> DoseCard(d, d.key in store.taken, now) { Alarms.setTaken(c, d, it) } }
             }
         }
-        BigButton("+  İlaç ekle", 26.sp, 72.dp, Navy, Color.White) { edit("") }
+        BigButton("+  İlaç ekle", big(26), 68.dp, Navy, Color.White) { go("add") }
+        if (store.version.intValue >= 0 && store.medicines.isNotEmpty())
+            BigButton("Düzenle / Sil", big(24), 60.dp, Color.White, Navy, border = BorderStroke(2.dp, Navy)) { go("manage") }
     }
-    store.medicines.find { it.id == deleting }?.let { m -> DeleteDialog(m, { deleting = null }) { deleting = null } }
 }
 
+private fun isCurrent(d: Dose, taken: Boolean, now: Long) = !taken && d.started && now in d.at until d.until
+
 @Composable
-private fun DoseRow(d: Dose, taken: Boolean, now: Long, edit: () -> Unit, delete: () -> Unit, setTaken: (Boolean) -> Unit) {
-    val late = now - d.at
-    val current = !taken && d.started && now in d.at until d.until
+private fun Card(border: BorderStroke, content: @Composable ColumnScope.() -> Unit) =
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), color = Color.White, border = border) {
+        Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp), content = content)
+    }
+
+@Composable
+private fun DoseCard(d: Dose, taken: Boolean, now: Long, setTaken: (Boolean) -> Unit) {
+    val current = isCurrent(d, taken, now)
     // Bir saat öncesinden itibaren "Aldım" denebilir; geçmiş dozlar sonradan işaretlenebilir.
-    val canTake = !taken && d.started && late >= -Engine.EARLY
+    val canTake = !taken && d.started && now >= d.at - Engine.EARLY
     val (status, color) = when {
         taken -> "Alındı" to Green
         !d.started -> "Yarın başlayacak" to Muted
         current -> "Şimdi içilecek" to Rust
-        late > 0 -> "Alınmadı" to Rust
+        now > d.at -> "Alınmadı" to Rust
         else -> "Bekliyor" to Muted
     }
-    Surface(shape = RoundedCornerShape(22.dp), color = Color.White,
-        border = if (current) BorderStroke(4.dp, Blue) else BorderStroke(2.dp, Line)) {
-        Column(Modifier.padding(12.dp), Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Düzenle", onClick = edit),
-                Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                Photo(d.medicine.photo, d.medicine.name, 100.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(clock(d.minute), fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, color = Navy)
-                    Text(d.medicine.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Navy)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (taken) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = Green)
-                        Text(status, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = color)
+    Card(if (current) BorderStroke(4.dp, Blue) else BorderStroke(2.dp, Line)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Photo(d.medicine.photo, d.medicine.name, if (current) 100.dp else 72.dp)
+            Column(Modifier.weight(1f)) {
+                Text(clock(d.minute), fontSize = big(if (current) 34 else 28), fontWeight = FontWeight.ExtraBold, color = Navy)
+                Text(d.medicine.name, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Navy)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (taken) Icon(painterResource(R.drawable.ic_check), null, Modifier.size(20.dp), tint = Green)
+                    Text(status, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = color)
+                }
+            }
+            if (taken) TextButton({ setTaken(false) }, Modifier.heightIn(min = 56.dp)) {
+                Text("Geri al", fontSize = big(20), fontWeight = FontWeight.SemiBold, color = Blue)
+            }
+        }
+        if (canTake) BigButton("Aldım", big(28), 68.dp, Blue, Color.White, icon = R.drawable.ic_check) { setTaken(true) }
+    }
+}
+
+/** İlaçları düzenleme ve silme. Günlük ekran sade kalsın diye ayrı bir sayfadır. */
+@Composable
+private fun ManageScreen(edit: (String) -> Unit, close: () -> Unit) {
+    val store = Store.get(LocalContext.current)
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    Page {
+        BackRow(back = close)
+        Title("Düzenle / Sil")
+        ScrollArea {
+            key(store.version.intValue) {
+                if (store.medicines.isEmpty()) Text("Kayıtlı ilaç kalmadı.", fontSize = 24.sp, color = Muted)
+                store.medicines.forEach { m ->
+                    Card(BorderStroke(2.dp, Line)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Photo(m.photo, m.name, 72.dp)
+                            Column {
+                                Text(m.name, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Navy)
+                                Text(hours(m.times.map { it.minute }), fontSize = 20.sp, color = Muted)
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            BigButton("Düzenle", big(22), 56.dp, Blue, Color.White, Modifier.weight(1f)) { edit(m.id) }
+                            BigButton("Sil", big(22), 56.dp, Color.White, Rust, Modifier.weight(1f),
+                                border = BorderStroke(2.dp, Rust)) { deleting = m.id }
+                        }
                     }
-                }
-            }
-            if (canTake) BigButton("Aldım", 28.sp, 68.dp, Blue, Color.White, icon = R.drawable.ic_check) { setTaken(true) }
-            if (taken) TextButton({ setTaken(false) }, Modifier.heightIn(min = 48.dp)) {
-                Text("Yanlış bastım, geri al", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Blue)
-            }
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                TextButton(edit, Modifier.heightIn(min = 48.dp)) {
-                    Text("Düzenle", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Blue)
-                }
-                TextButton(delete, Modifier.heightIn(min = 48.dp)) {
-                    Text("Sil", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Rust)
                 }
             }
         }
     }
+    store.medicines.find { it.id == deleting }?.let { m -> DeleteDialog(m) { deleting = null } }
 }
+
+private fun hours(times: List<Int>) = times.sorted().joinToString("  ") { clock(it) }
 
 private val Presets = listOf(8 * 60 to "Sabah", 13 * 60 to "Öğle", 20 * 60 to "Akşam", 22 * 60 to "Gece")
 
+/**
+ * Her sayfada tek soru. Yeni ilaçta ad, fotoğraf ve saat sırayla sorulur; düzenlerken önce menü açılır
+ * ve yalnızca seçilen bilgi değişir.
+ */
 @Composable
-private fun EditScreen(id: String, close: () -> Unit) {
+private fun EditFlow(id: String?, close: () -> Unit) {
     val c = LocalContext.current
     val store = Store.get(c)
-    val old = remember(id) { store.medicines.find { it.id == id } }
+    val adding = id == null
+    val old = store.version.intValue.let { store.medicines.find { it.id == id } }
+    var step by rememberSaveable { mutableStateOf(if (adding) "name" else "menu") }
     var name by rememberSaveable { mutableStateOf(old?.name ?: "") }
     var photo by rememberSaveable { mutableStateOf(old?.photo) }
     var pending by rememberSaveable { mutableStateOf<String?>(null) }
     var times by rememberSaveable { mutableStateOf(ArrayList(old?.times?.map { it.minute } ?: emptyList())) }
-    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var hour by rememberSaveable { mutableIntStateOf(9) }
+    var minute by rememberSaveable { mutableIntStateOf(0) }
 
     fun discardPhoto() { photo?.takeIf { it != old?.photo }?.let { File(store.photoDir, it).delete() } }
-    fun cancel() { discardPhoto(); close() }
     fun toggle(m: Int) { times = ArrayList((if (m in times) times - m else times + m).sorted()) }
+    fun say(text: String) = Toast.makeText(c, text, Toast.LENGTH_LONG).show()
+    fun toMenu() {
+        discardPhoto()
+        name = old?.name ?: ""; photo = old?.photo; times = ArrayList(old?.times?.map { it.minute } ?: emptyList())
+        step = "menu"
+    }
+    fun save() {
+        val now = System.currentTimeMillis()
+        // Seçilen dakikanın içindeysek o doz bugün de çalsın diye "şimdi" dakikaya yuvarlanır.
+        val since = now - now % Engine.MINUTE
+        store.save(Medicine(old?.id ?: UUID.randomUUID().toString(), name.trim(), photo,
+            times.map { m -> old?.times?.find { it.minute == m } ?: DoseTime(m, since) }))
+        Alarms.changed(c)
+        if (adding) close() else step = "menu"
+    }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         pending?.let { p ->
             val f = File(store.photoDir, p)
@@ -259,100 +333,140 @@ private fun EditScreen(id: String, close: () -> Unit) {
             camera.launch(FileProvider.getUriForFile(c, "${c.packageName}.files", f))
         } catch (e: ActivityNotFoundException) {
             pending = null
-            Toast.makeText(c, "Bu telefonda kamera uygulaması bulunamadı.", Toast.LENGTH_LONG).show()
+            say("Bu telefonda kamera uygulaması bulunamadı.")
         }
     }
-    fun save() {
-        val problem = when {
-            name.isBlank() -> "İlacın adını yazın."
-            times.isEmpty() -> "En az bir saat seçin."
-            else -> null
-        }
-        if (problem != null) { Toast.makeText(c, problem, Toast.LENGTH_LONG).show(); return }
-        val now = System.currentTimeMillis()
-        // Seçilen dakikanın içindeysek o doz bugün de çalsın diye "şimdi" dakikaya yuvarlanır.
-        val since = now - now % Engine.MINUTE
-        store.save(Medicine(old?.id ?: UUID.randomUUID().toString(), name.trim(), photo,
-            times.map { m -> old?.times?.find { it.minute == m } ?: DoseTime(m, since) }))
-        Alarms.changed(c)
-        close()
-    }
-    BackHandler { cancel() }
+    val done = if (adding) "Devam" else "Kaydet"
 
-    Column(Modifier.fillMaxSize().background(Ground).safeDrawingPadding().padding(20.dp, 8.dp),
-        Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(14.dp)) {
-            TextButton({ cancel() }, Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp)) {
-                Text("‹ Geri", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Blue)
+    Page {
+        when (step) {
+            "menu" -> {
+                BackRow(back = close)
+                Title("İlacı düzenle")
+                ScrollArea {
+                    MenuRow("Adı", name) { step = "name" }
+                    MenuRow("Saatleri", hours(times)) { step = "times" }
+                    MenuRow("Fotoğrafı", if (photo == null) "Yok" else null, photo) { step = "photo" }
+                }
+                BigButton("Tamam", big(28), 72.dp, Blue, Color.White, onClick = close)
             }
-            Text(if (old == null) "İlaç ekle" else "İlacı düzenle", fontSize = 36.sp,
-                fontWeight = FontWeight.ExtraBold, color = Navy)
-            Surface({ shoot() }, Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = Tint,
-                border = BorderStroke(3.dp, Blue)) {
-                Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-                    if (photo != null) Photo(photo, "İlacın fotoğrafı", 180.dp)
-                    else Icon(painterResource(R.drawable.ic_camera), null, Modifier.size(64.dp), tint = Blue)
-                    Text(if (photo == null) "Fotoğraf çek" else "Yeniden çek", fontSize = 26.sp,
-                        fontWeight = FontWeight.ExtraBold, color = Navy)
+            "name" -> {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { focus.requestFocus() }
+                BackRow(if (adding) "1 / 3" else "") { if (adding) close() else toMenu() }
+                Title("İlacın adı ne?")
+                OutlinedTextField(name, { name = it },
+                    Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "İlacın adı" },
+                    textStyle = TextStyle(fontSize = 26.sp, color = Navy), singleLine = true, shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Tansiyon ilacı", fontSize = 24.sp, color = Muted) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White, unfocusedBorderColor = Muted))
+                BigButton(done, big(28), 72.dp, Blue, Color.White) {
+                    if (name.isBlank()) say("İlacın adını yazın.") else if (adding) step = "photo" else save()
                 }
             }
-            Text("İlacın adı", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Navy)
-            OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth().semantics { contentDescription = "İlacın adı" },
-                textStyle = TextStyle(fontSize = 24.sp, color = Navy), singleLine = true, shape = RoundedCornerShape(14.dp),
-                placeholder = { Text("Örnek: Tansiyon ilacı", fontSize = 22.sp, color = Muted) },
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White, unfocusedBorderColor = Muted))
-            Text("Hangi saatlerde?", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Navy)
-            val extra = times.filter { t -> Presets.none { it.first == t } }.map { it to "" }
-            (Presets + extra).chunked(2).forEach { pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { (m, label) -> TimeChip(m, label, m in times, Modifier.weight(1f)) { toggle(m) } }
-                    if (pair.size == 1) Column(Modifier.weight(1f)) {}
+            "photo" -> {
+                BackRow(if (adding) "2 / 3" else "") { if (adding) step = "name" else toMenu() }
+                Title("İlacın fotoğrafı")
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+                    val size = minOf(maxWidth, maxHeight, 340.dp)
+                    if (photo != null) Photo(photo, "İlacın fotoğrafı", size)
+                    else Icon(painterResource(R.drawable.ic_camera), null, Modifier.size(size / 2), tint = Blue)
+                }
+                if (photo == null) BigButton("Fotoğraf çek", big(28), 80.dp, Blue, Color.White) { shoot() }
+                else BigButton("Yeniden çek", big(24), 64.dp, Color.White, Blue, border = BorderStroke(2.dp, Blue)) { shoot() }
+                if (photo != null) BigButton(done, big(28), 72.dp, Blue, Color.White) { if (adding) step = "times" else save() }
+                else if (adding) BigButton("Fotoğrafsız devam et", big(22), 60.dp, Color.White, Navy,
+                    border = BorderStroke(2.dp, Navy)) { step = "times" }
+            }
+            "times" -> {
+                BackRow(if (adding) "3 / 3" else "") { if (adding) step = "photo" else toMenu() }
+                Title("Hangi saatlerde?")
+                ScrollArea {
+                    val extra = times.filter { t -> Presets.none { it.first == t } }.map { it to "" }
+                    (Presets + extra + listOf(-1 to "")).chunked(2).forEach { pair ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            pair.forEach { (m, label) ->
+                                if (m >= 0) TimeChip(m, label, m in times, Modifier.weight(1f)) { toggle(m) }
+                                else BigButton("+ Başka saat", big(20), 72.dp, Tint, Navy, Modifier.weight(1f)) { step = "clock" }
+                            }
+                            if (pair.size == 1) Column(Modifier.weight(1f)) {}
+                        }
+                    }
+                }
+                BigButton("Kaydet", big(28), 72.dp, Blue, Color.White) {
+                    if (times.isEmpty()) say("En az bir saat seçin.") else save()
                 }
             }
-            TextButton({
-                TimePickerDialog(c, { _, h, m -> if (h * 60 + m !in times) toggle(h * 60 + m) }, 9, 0, true).show()
-            }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text("+ Başka saat", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Blue)
-            }
-            if (old != null) TextButton({ confirmDelete = true }, Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                Text("İlacı sil", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Rust)
+            "clock" -> {
+                BackRow { step = "times" }
+                Title("Saati ayarlayın")
+                Row(Modifier.weight(1f).fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
+                    Wheel("Saat", hour, Modifier.weight(1f), { hour = (hour + 1) % 24 }) { hour = (hour + 23) % 24 }
+                    Wheel("Dakika", minute, Modifier.weight(1f), { minute = (minute + 5) % 60 }) { minute = (minute + 55) % 60 }
+                }
+                BigButton("Bu saati ekle", big(28), 72.dp, Blue, Color.White) {
+                    if (hour * 60 + minute !in times) toggle(hour * 60 + minute)
+                    step = "times"
+                }
             }
         }
-        BigButton("Kaydet", 28.sp, 72.dp, Blue, Color.White) { save() }
     }
-    if (confirmDelete && old != null) DeleteDialog(old, { confirmDelete = false }) { discardPhoto(); close() }
 }
+
+@Composable
+private fun MenuRow(label: String, value: String?, photo: String? = null, onClick: () -> Unit) =
+    Surface(onClick, Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), color = Color.White,
+        border = BorderStroke(2.dp, Blue)) {
+        Row(Modifier.padding(16.dp, 12.dp).heightIn(min = 60.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(label, fontSize = big(20), color = Muted)
+                if (value != null) Text(value, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Navy)
+                else Photo(photo, "İlacın fotoğrafı", 72.dp)
+            }
+            Text("Değiştir", fontSize = big(20), fontWeight = FontWeight.SemiBold, color = Blue)
+        }
+    }
+
+/** Saat ya da dakika: üstte artı, altta eksi. */
+@Composable
+private fun Wheel(label: String, value: Int, modifier: Modifier, up: () -> Unit, down: () -> Unit) =
+    Column(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+        Text(label, fontSize = big(22), fontWeight = FontWeight.SemiBold, color = Muted)
+        BigButton("+", big(36), 72.dp, Tint, Navy, Modifier.semantics { contentDescription = "$label artır" }, onClick = up)
+        Text("%02d".format(value), fontSize = big(64), fontWeight = FontWeight.ExtraBold, color = Navy)
+        BigButton("−", big(36), 72.dp, Tint, Navy, Modifier.semantics { contentDescription = "$label azalt" }, onClick = down)
+    }
 
 /** Yanlışlıkla silmeyi önlemek için sorar; ilacı bütün saatleriyle siler. */
 @Composable
-private fun DeleteDialog(m: Medicine, cancel: () -> Unit, deleted: () -> Unit) {
+private fun DeleteDialog(m: Medicine, close: () -> Unit) {
     val c = LocalContext.current
     AlertDialog(
-        onDismissRequest = cancel,
-        title = { Text("${m.name} silinsin mi?", fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold) },
+        onDismissRequest = close,
+        title = { Text("${m.name} silinsin mi?", fontSize = big(26), lineHeight = big(32), fontWeight = FontWeight.ExtraBold) },
         text = {
             Text(if (m.times.size > 1) "Bütün saatleri silinir ve artık hatırlatılmaz." else "Bu ilaç artık hatırlatılmaz.",
-                fontSize = 22.sp, lineHeight = 28.sp)
+                fontSize = big(22), lineHeight = big(28))
         },
         confirmButton = {
-            TextButton({ Store.get(c).delete(m.id); Alarms.changed(c); deleted() }, Modifier.heightIn(min = 56.dp)) {
-                Text("Evet, sil", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Rust)
+            TextButton({ Store.get(c).delete(m.id); Alarms.changed(c); close() }, Modifier.heightIn(min = 56.dp)) {
+                Text("Evet, sil", fontSize = big(24), fontWeight = FontWeight.ExtraBold, color = Rust)
             }
         },
         dismissButton = {
-            TextButton(cancel, Modifier.heightIn(min = 56.dp)) { Text("Vazgeç", fontSize = 24.sp, color = Blue) }
+            TextButton(close, Modifier.heightIn(min = 56.dp)) { Text("Vazgeç", fontSize = big(24), color = Blue) }
         }
     )
 }
 
 @Composable
 private fun TimeChip(minute: Int, label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Button(
-    onClick, modifier.heightIn(min = 68.dp).semantics { selected = on }, shape = RoundedCornerShape(14.dp),
+    onClick, modifier.heightIn(min = 72.dp).semantics { selected = on }, shape = RoundedCornerShape(14.dp),
     border = BorderStroke(2.dp, Blue), contentPadding = PaddingValues(6.dp),
     colors = ButtonDefaults.buttonColors(containerColor = if (on) Blue else Color.White, contentColor = if (on) Color.White else Navy)
 ) {
     if (on) Icon(painterResource(R.drawable.ic_check), null, Modifier.padding(end = 6.dp).size(20.dp))
-    Text("$label ${clock(minute)}".trim(), fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+    Text("$label ${clock(minute)}".trim(), fontSize = big(20), fontWeight = FontWeight.SemiBold)
 }

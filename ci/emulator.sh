@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Emülatörde uygulamayı kurar, testi çalıştırır ve ekran görüntülerini toplar.
+# Emülatörde uygulamayı kurar, testleri çalıştırır ve ekran görüntülerini toplar.
 set -u
 mkdir -p shots
 adb install -g app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell settings put secure immersive_mode_confirmations confirmed
-adb shell am instrument -w com.ilactakip.app.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
-adb logcat -d -s AndroidRuntime:E ActivityTaskManager:I ActivityManager:W | tail -200 | tee shots/logcat.txt
+run() { adb shell am instrument -w "$@" com.ilactakip.app.test/androidx.test.runner.AndroidJUnitRunner | tee -a shots/result.txt; }
+run -e class com.ilactakip.app.FlowTest
+# Kullanıcının telefonuyla aynı oran (391x847 dp), sonra küçük ekran (360x640 dp) ve büyük yazı.
+adb shell wm size 1280x2772; adb shell wm density 524; sleep 3
+run -e class com.ilactakip.app.ScreensTest -e prefix telefon
+adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; sleep 3
+run -e class com.ilactakip.app.ScreensTest -e prefix kucuk
+adb logcat -d -s AndroidRuntime:E | tail -100 | tee shots/logcat.txt
 adb pull /sdcard/Android/data/com.ilactakip.app/files shots/ || true
-grep -q '^OK (' shots/result.txt
+[ "$(grep -c '^OK (' shots/result.txt)" = 3 ]

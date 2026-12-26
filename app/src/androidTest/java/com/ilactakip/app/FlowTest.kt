@@ -56,8 +56,10 @@ class FlowTest {
         open()
         find("Henüz ilaç yok", 60_000); shot("1-bos")
         find("İlaç ekle").click()
-        find("Fotoğraf çek")
-        dev.findObject(By.clazz("android.widget.EditText")).text = "Tansiyon ilacı"
+        find("İlacın adı ne?")
+        dev.wait(Until.findObject(By.clazz("android.widget.EditText")), 10_000).text = "Tansiyon ilacı"
+        find("Devam").click()
+        find("Fotoğrafsız devam et").click()
         find("Sabah 08:00").click()
         find("Akşam 20:00").click()
         shot("2-ekle")
@@ -99,6 +101,8 @@ class FlowTest {
         assertTrue("Ses susmalı", nm.activeNotifications.none { it.notification.channelId == Alarms.CHANNEL })
         dev.wakeUp(); dev.pressMenu()
         open(); find("Alındı"); shot("5-alindi")
+        find("Düzenle / Sil").click()
+        dev.wait(Until.findObject(By.text("Sil")), 10_000)
 
         // Silme: vazgeçilirse kalmalı, onaylanınca bütün saatleriyle gitmeli.
         dev.findObject(By.text("Sil")).click()

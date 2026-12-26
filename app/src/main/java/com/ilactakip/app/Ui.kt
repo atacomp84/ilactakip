@@ -6,14 +6,20 @@ import android.graphics.Matrix
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -23,6 +29,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,19 +37,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.exifinterface.media.ExifInterface
+import kotlinx.coroutines.launch
 import java.io.File
 
 val Navy = Color(0xFF10243E)
@@ -55,11 +63,29 @@ val Yellow = Color(0xFFFFD24A)
 val Green = Color(0xFF1D5B3A)
 val Rust = Color(0xFFA8380A)
 
-@OptIn(ExperimentalTextApi::class)
-private fun atkinson(w: Int) =
-    Font(R.font.atkinson, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+// Değişken yazı tipi bazı telefonlarda kalın çizilmediği için her kalınlık ayrı dosyadır.
+private val Family = FontFamily(
+    Font(R.font.atkinson_400, FontWeight(400)), Font(R.font.atkinson_600, FontWeight(600)),
+    Font(R.font.atkinson_800, FontWeight(800))
+)
 
-private val Family = FontFamily(atkinson(400), atkinson(600), atkinson(800))
+/** Zaten çok büyük olan yazılar telefonun yazı ayarıyla daha da büyüyüp ekranı taşırmasın. */
+@Composable
+fun big(size: Int): TextUnit = with(LocalDensity.current) { size.dp.toSp() }
+
+/**
+ * İçerik sığdığında kaydırma yoktur. Sığmazsa altta, dokununca aşağı inen sarı bir düğme çıkar;
+ * böylece aşağıda bir şey kaldığı her zaman görünür.
+ */
+@Composable
+fun ColumnScope.ScrollArea(content: @Composable ColumnScope.() -> Unit) {
+    val state = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    Column(Modifier.weight(1f).verticalScroll(state), Arrangement.spacedBy(12.dp), content = content)
+    if (state.canScrollForward) BigButton("Aşağıda devamı var  ↓", 22.sp, 56.dp, Yellow, Navy) {
+        scope.launch { state.animateScrollBy(state.viewportSize * 0.8f) }
+    }
+}
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
