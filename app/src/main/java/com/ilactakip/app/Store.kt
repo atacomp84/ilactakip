@@ -56,9 +56,9 @@ class Store private constructor(context: Context) {
             )
         })
         val n = JSONObject()
-        nags.forEach { (k, v) -> n.put(k, JSONArray(listOf(v.last, v.count))) }
+        nags.forEach { (k, v) -> n.put(k, JSONArray(listOf(v.last, v.gap))) }
         prefs.edit().putString("medicines", meds.toString()).putStringSet("taken", taken)
-            .putString("nags", n.toString()).commit()
+            .remove("nags").putString("nags2", n.toString()).commit()
         version.intValue++
     }
 
@@ -73,8 +73,8 @@ class Store private constructor(context: Context) {
     }
 
     private fun readNags(): Map<String, Nag> {
-        val o = JSONObject(prefs.getString("nags", "{}")!!)
-        return o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { Nag(it.getLong(0), it.getInt(1)) } }
+        val o = JSONObject(prefs.getString("nags2", "{}")!!)
+        return o.keys().asSequence().associateWith { k -> o.getJSONArray(k).let { Nag(it.getLong(0), it.getLong(1)) } }
     }
 
     companion object {

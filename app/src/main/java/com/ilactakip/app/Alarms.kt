@@ -78,8 +78,8 @@ object Alarms {
         val now = System.currentTimeMillis()
         val due = Engine.due(s.medicines, s.taken, s.nags, now, ZoneId.systemDefault())
         if (due.isNotEmpty()) {
-            s.setNags(due.associate { it.key to Nag(now, (s.nags[it.key]?.count ?: 0) + 1) })
-            val (last, ring) = due.partition { s.nags.getValue(it.key).count >= Engine.MAX_RINGS }
+            s.setNags(due.associate { it.key to Nag(now) })
+            val (last, ring) = due.partition { now >= it.until }
             val nm = c.getSystemService(NotificationManager::class.java)
             if (ring.isNotEmpty()) {
                 val open = activity(c, AlarmActivity::class.java)
@@ -127,7 +127,7 @@ object Alarms {
 
     fun snooze(c: Context) {
         val now = System.currentTimeMillis()
-        Store.get(c).setNags(ringing(c).associate { it.key to Nag(now, 1) })
+        Store.get(c).setNags(ringing(c).associate { it.key to Nag(now, Engine.SNOOZE) })
         c.getSystemService(NotificationManager::class.java).cancel(RING_ID)
         arm(c)
     }

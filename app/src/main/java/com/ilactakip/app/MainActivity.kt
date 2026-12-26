@@ -186,9 +186,9 @@ private fun TodayScreen(resumed: Int, edit: (String) -> Unit) {
 @Composable
 private fun DoseRow(d: Dose, taken: Boolean, now: Long, edit: () -> Unit, setTaken: (Boolean) -> Unit) {
     val late = now - d.at
-    val current = !taken && d.started && late in 0..Engine.LATE
+    val current = !taken && d.started && now in d.at until d.until
     // Bir saat öncesinden itibaren "Aldım" denebilir; geçmiş dozlar sonradan işaretlenebilir.
-    val canTake = !taken && d.started && late >= -Engine.LATE
+    val canTake = !taken && d.started && late >= -Engine.EARLY
     val (status, color) = when {
         taken -> "Alındı" to Green
         !d.started -> "Yarın başlayacak" to Muted

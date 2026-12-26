@@ -81,9 +81,19 @@ class FlowTest {
         val nm = c.getSystemService(android.app.NotificationManager::class.java)
         assertTrue("Alarm bildirimi çalmalı", nm.activeNotifications.any { it.notification.channelId == Alarms.CHANNEL })
 
+        // "Aldım" denmeden kapatılırsa yarım saat sonra yeniden çalmalı (son uyarı 29 dakika önceymiş gibi yapılır).
+        val key = "test|${LocalDate.now(ZoneId.systemDefault()).toEpochDay()}|$soon"
+        assertEquals(Engine.GAP, store.nags.getValue(key).gap)
+        dev.pressHome()
+        nm.cancelAll()
+        store.setNags(mapOf(key to Nag(System.currentTimeMillis() - 29 * Engine.MINUTE)))
+        Alarms.changed(c)
+        dev.sleep()
+        assertNotNull("Tekrar çalmadı", dev.wait(Until.findObject(By.text("10 dakika sonra hatırlat")), 100_000))
+        assertTrue("Tekrar bildirimi", nm.activeNotifications.any { it.notification.channelId == Alarms.CHANNEL })
+
         find("Aldım").click()
         dev.wait(Until.gone(By.text("10 dakika sonra hatırlat")), 10_000)
-        val key = "test|${LocalDate.now(ZoneId.systemDefault()).toEpochDay()}|$soon"
         assertTrue("Alındı kaydı", key in store.taken)
         Thread.sleep(1500)
         assertTrue("Ses susmalı", nm.activeNotifications.none { it.notification.channelId == Alarms.CHANNEL })
