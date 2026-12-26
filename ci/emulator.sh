@@ -5,6 +5,8 @@ mkdir -p shots
 adb install -g app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 adb shell settings put secure immersive_mode_confirmations confirmed
+# Emülatörün kendi "yanıt vermiyor" pencereleri ekranı kapatmasın; uygulama çökerse test yine düşer.
+adb shell settings put global hide_error_dialogs 1
 run() { adb shell am instrument -w "$@" com.ilactakip.app.test/androidx.test.runner.AndroidJUnitRunner | tee -a shots/result.txt; }
 run -e class com.ilactakip.app.FlowTest
 # Kullanıcının telefonuyla aynı oran (391x847 dp), sonra küçük ekran (360x640 dp) ve büyük yazı.
