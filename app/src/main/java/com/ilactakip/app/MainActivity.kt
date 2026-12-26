@@ -148,6 +148,7 @@ private fun TodayScreen(resumed: Int, edit: (String) -> Unit) {
     val zone = ZoneId.systemDefault()
     var now by remember(resumed) { mutableLongStateOf(System.currentTimeMillis()) }
     var asked by remember { mutableIntStateOf(0) }
+    var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { asked++ }
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(c).areNotificationsEnabled())
@@ -176,15 +177,16 @@ private fun TodayScreen(resumed: Int, edit: (String) -> Unit) {
                 val doses = Engine.doses(store.medicines, date, zone)
                 if (doses.isEmpty()) Text("Henüz ilaç yok. Aşağıdaki düğmeyle ilk ilacı ekleyin.",
                     fontSize = 24.sp, color = Muted)
-                doses.forEach { d -> DoseRow(d, d.key in store.taken, now, { edit(d.medicine.id) }) { Alarms.setTaken(c, d, it) } }
+                doses.forEach { d -> DoseRow(d, d.key in store.taken, now, { edit(d.medicine.id) }, { deleting = d.medicine.id }) { Alarms.setTaken(c, d, it) } }
             }
         }
         BigButton("+  İlaç ekle", 26.sp, 72.dp, Navy, Color.White) { edit("") }
     }
+    store.medicines.find { it.id == deleting }?.let { m -> DeleteDialog(m, { deleting = null }) { deleting = null } }
 }
 
 @Composable
-private fun DoseRow(d: Dose, taken: Boolean, now: Long, edit: () -> Unit, setTaken: (Boolean) -> Unit) {
+private fun DoseRow(d: Dose, taken: Boolean, now: Long, edit: () -> Unit, delete: () -> Unit, setTaken: (Boolean) -> Unit) {
     val late = now - d.at
     val current = !taken && d.started && now in d.at until d.until
     // Bir saat öncesinden itibaren "Aldım" denebilir; geçmiş dozlar sonradan işaretlenebilir.
@@ -214,6 +216,14 @@ private fun DoseRow(d: Dose, taken: Boolean, now: Long, edit: () -> Unit, setTak
             if (canTake) BigButton("Aldım", 28.sp, 68.dp, Blue, Color.White, icon = R.drawable.ic_check) { setTaken(true) }
             if (taken) TextButton({ setTaken(false) }, Modifier.heightIn(min = 48.dp)) {
                 Text("Yanlış bastım, geri al", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Blue)
+            }
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                TextButton(edit, Modifier.heightIn(min = 48.dp)) {
+                    Text("Düzenle", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Blue)
+                }
+                TextButton(delete, Modifier.heightIn(min = 48.dp)) {
+                    Text("Sil", fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Rust)
+                }
             }
         }
     }
@@ -312,16 +322,28 @@ private fun EditScreen(id: String, close: () -> Unit) {
         }
         BigButton("Kaydet", 28.sp, 72.dp, Blue, Color.White) { save() }
     }
-    if (confirmDelete && old != null) AlertDialog(
-        onDismissRequest = { confirmDelete = false },
-        title = { Text("${old.name} silinsin mi?", fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) },
-        text = { Text("Bu ilaç artık hatırlatılmaz.", fontSize = 22.sp) },
+    if (confirmDelete && old != null) DeleteDialog(old, { confirmDelete = false }) { discardPhoto(); close() }
+}
+
+/** Yanlışlıkla silmeyi önlemek için sorar; ilacı bütün saatleriyle siler. */
+@Composable
+private fun DeleteDialog(m: Medicine, cancel: () -> Unit, deleted: () -> Unit) {
+    val c = LocalContext.current
+    AlertDialog(
+        onDismissRequest = cancel,
+        title = { Text("${m.name} silinsin mi?", fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold) },
+        text = {
+            Text(if (m.times.size > 1) "Bütün saatleri silinir ve artık hatırlatılmaz." else "Bu ilaç artık hatırlatılmaz.",
+                fontSize = 22.sp, lineHeight = 28.sp)
+        },
         confirmButton = {
-            TextButton({ discardPhoto(); store.delete(old.id); Alarms.changed(c); close() }) {
-                Text("Sil", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Rust)
+            TextButton({ Store.get(c).delete(m.id); Alarms.changed(c); deleted() }, Modifier.heightIn(min = 56.dp)) {
+                Text("Evet, sil", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Rust)
             }
         },
-        dismissButton = { TextButton({ confirmDelete = false }) { Text("Vazgeç", fontSize = 24.sp, color = Blue) } }
+        dismissButton = {
+            TextButton(cancel, Modifier.heightIn(min = 56.dp)) { Text("Vazgeç", fontSize = 24.sp, color = Blue) }
+        }
     )
 }
 

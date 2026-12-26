@@ -99,5 +99,17 @@ class FlowTest {
         assertTrue("Ses susmalı", nm.activeNotifications.none { it.notification.channelId == Alarms.CHANNEL })
         dev.wakeUp(); dev.pressMenu()
         open(); find("Alındı"); shot("5-alindi")
+
+        // Silme: vazgeçilirse kalmalı, onaylanınca bütün saatleriyle gitmeli.
+        dev.findObject(By.text("Sil")).click()
+        find("silinsin mi?"); Thread.sleep(700); shot("6-sil")
+        find("Vazgeç").click()
+        dev.wait(Until.gone(By.textContains("silinsin mi?")), 10_000)
+        assertEquals(2, store.medicines.size)
+        dev.findObject(By.text("Sil")).click()
+        find("Evet, sil").click()
+        assertTrue("Listeden kalkmalı", dev.wait(Until.gone(By.text("Tansiyon ilacı")), 10_000))
+        assertEquals(listOf("test"), store.medicines.map { it.id })
+        Thread.sleep(700); shot("7-silindi")
     }
 }
