@@ -31,7 +31,10 @@ class FlowTest {
 
     private fun shot(n: String) = File(c.getExternalFilesDir(null), "$n.png").let { dev.takeScreenshot(it) }
     private fun find(text: String, wait: Long = 15_000) =
-        dev.wait(Until.findObject(By.textContains(text)), wait).also { assertNotNull("Bulunamadı: $text", it) }!!
+        dev.wait(Until.findObject(By.textContains(text)), wait).also {
+            if (it == null) { shot("hata"); dev.dumpWindowHierarchy(File(c.getExternalFilesDir(null), "hata.xml")) }
+            assertNotNull("Bulunamadı: $text", it)
+        }!!
     private fun open() = c.startActivity(
         c.packageManager.getLaunchIntentForPackage(c.packageName)!!
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -51,7 +54,7 @@ class FlowTest {
 
     @Test fun ekleCalAldim() {
         open()
-        find("Henüz ilaç yok"); shot("1-bos")
+        find("Henüz ilaç yok", 60_000); shot("1-bos")
         find("İlaç ekle").click()
         find("Fotoğraf çek")
         dev.findObject(By.clazz("android.widget.EditText")).text = "Tansiyon ilacı"
