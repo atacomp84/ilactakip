@@ -15,7 +15,7 @@ class EngineTest {
     private fun key(d: Int, minute: Int) = "a|${LocalDate.of(2026, 12, d).toEpochDay()}|$minute"
 
     @Test fun sonrakiDozBugun() =
-        assertEquals(t(26, 13, 0), Engine.next(med(480, 780), emptySet(), emptyMap(), t(26, 10, 0), zone))
+        assertEquals(t(26, 13, 0), Engine.next(med(480, 780), setOf(key(26, 480)), emptyMap(), t(26, 10, 0), zone))
 
     @Test fun gunBitinceYarin() =
         assertEquals(t(27, 8, 0), Engine.next(med(480), setOf(key(26, 480)), emptyMap(), t(26, 8, 1), zone))
