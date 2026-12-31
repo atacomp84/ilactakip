@@ -43,6 +43,7 @@ class ScreensTest {
         val store = Store.get(c)
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.cancelAll()
+        Health.testHeard(c)
         store.medicines.forEach { store.delete(it.id) }
         val now = LocalTime.now().let { it.hour * 60 + it.minute }
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!
@@ -62,7 +63,10 @@ class ScreensTest {
         page("5-saatler", "Gece 22:00", "09:05", "+ Başka saat", "Kaydet")
         tap("Kaydet")
         tap("Düzenle / Sil")
-        page("6-duzenle-sil", "Düzenle", "Sil")
+        page("6-duzenle-sil", "Düzenle", "Sil", "Alarm kontrolü")
+        tap("Alarm kontrolü")
+        page("6b-kontrol", "Sıradaki alarm", "Bilinen eksik ayar yok", "İzinler ve deneme", "Alarm kaydını gönder")
+        dev.pressBack()
         tap("Düzenle")
         page("7-duzenle", "Adı", "Saatleri", "Fotoğrafı", "Tamam")
         tap("Tamam")

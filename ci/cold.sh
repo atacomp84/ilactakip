@@ -27,6 +27,20 @@ shot() { adb exec-out screencap -p > "shots/$1.png"; }
 sleepy() { sh_ input keyevent KEYCODE_SLEEP; sleep 2; sh_ am kill $P; sh_ dumpsys deviceidle force-idle >/dev/null; }
 
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk >/dev/null
+# İlk kurulum: hiçbir izin verilmemiş. Tek düğme bildirim iznini sordurmalı.
+tap() { # tap METIN: ekranda bu yazıyı bulup dokunur
+  for _ in $(seq 10); do
+    sh_ uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+    b=$(sh_ cat /sdcard/u.xml | grep -oE "text=\"$1\"[^>]*bounds=\"[^\"]*\"" | head -1 | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr '[],' '   ')
+    [ -n "$b" ] && { set -- $b; sh_ input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); return 0; }
+    sleep 1
+  done; return 1
+}
+sh_ am force-stop $P; sh_ pm clear $P >/dev/null; sh_ pm revoke $P android.permission.POST_NOTIFICATIONS
+sh_ am start -W -n $P/.MainActivity >/dev/null; sleep 5; shot ilk-1
+tap "İzin ver" && sleep 3 && shot ilk-2 && tap "Allow"; sleep 3; shot ilk-3
+if sh_ dumpsys package $P | grep -q 'POST_NOTIFICATIONS: granted=true'; then echo "GECTI: ilk açılışta bildirim izni"; else echo "KALDI: bildirim izni"; fail=1; fi
+sh_ dumpsys deviceidle whitelist +$P >/dev/null
 sh_ am force-stop $P; sh_ pm clear $P >/dev/null; sh_ pm grant $P android.permission.POST_NOTIFICATIONS
 T=$(( ($(now) / 60 + 2) * 60 ))           # ilaç saati: iki dakika sonrası
 M=$(( 10#$(sh_ date -d "@$T" +%H) * 60 + 10#$(sh_ date -d "@$T" +%M) ))
@@ -57,5 +71,19 @@ for _ in $(seq 60); do [ "$(sh_ getprop sys.boot_completed)" = 1 ] && break; sle
 sleep 25; adb root >/dev/null; sleep 3; adb wait-for-device; sh_ wm dismiss-keyguard; sleep 5; sleepy
 jump $(( T + 172795 )); sleep 6
 check "yeniden başlatmadan sonra" soguk-4
+
+# Zorla durdurma alarmı siler; uygulama açılınca bunu fark edip kaydetmeli.
 sh_ dumpsys deviceidle unforce >/dev/null
+sh_ am force-stop $P; sh_ input keyevent KEYCODE_WAKEUP; sh_ am start -W -n $P/.MainActivity >/dev/null; sleep 4; shot durdurma
+if sh_ cat /data/user_de/0/$P/files/kayit.txt | grep -q 'kurulu alarm silinmiş'; then echo "GECTI: zorla durdurma fark edildi"; else echo "KALDI: zorla durdurma"; fail=1; fi
+
+# Ekran kilidi (PIN) varken yeniden başlatma: kilit hiç açılmadan da çalmalı.
+sh_ locksettings set-pin 1234; sleep 2
+adb reboot; sleep 5; adb wait-for-device
+for _ in $(seq 60); do [ "$(sh_ getprop sys.boot_completed)" = 1 ] && break; sleep 2; done
+sleep 20; adb root >/dev/null; sleep 3; adb wait-for-device
+echo "kullanıcı durumu: $(sh_ dumpsys activity users | grep -o 'RUNNING_[A-Z]*' | head -1)"
+sh_ input keyevent KEYCODE_SLEEP; jump $(( T + 259195 )); sleep 6
+check "PIN kilidi açılmadan" soguk-5
+sh_ cat /data/user_de/0/$P/files/kayit.txt | tail -60
 exit $fail

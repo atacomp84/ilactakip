@@ -1,7 +1,7 @@
 package com.ilactakip.app
 
-import android.content.Intent
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -30,12 +31,17 @@ class AlarmActivity : ComponentActivity() {
         super.onCreate(b)
         enableEdgeToEdge(SystemBarStyle.dark(0xFF10243E.toInt()), SystemBarStyle.dark(0xFF10243E.toInt()))
         val store = Store.get(this)
+        Log.add(this, "Alarm ekranı açıldı")
+        // Alarm çaldığı sürece ekran sönmesin.
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        window.decorView.postDelayed({ window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }, Alarms.RING_FOR)
         setContent {
             AppTheme {
                 key(store.version.intValue) {
                     val all = Alarms.ringing(this)
                     val dose = all.firstOrNull()
-                    if (dose == null) LaunchedEffect(Unit) { finish() } else Column(
+                    if (dose == null && Health.testRinging(this)) TestAlarm()
+                    else if (dose == null) LaunchedEffect(Unit) { finish() } else Column(
                         Modifier.fillMaxSize().background(Navy).safeDrawingPadding().padding(24.dp, 16.dp),
                         Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally
                     ) {
@@ -62,9 +68,17 @@ class AlarmActivity : ComponentActivity() {
         }
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setShowWhenLocked(true)
-        setTurnScreenOn(true)
+    @Composable
+    private fun TestAlarm() = Column(
+        Modifier.fillMaxSize().background(Navy).safeDrawingPadding().padding(24.dp, 16.dp),
+        Arrangement.spacedBy(20.dp, Alignment.CenterVertically), Alignment.CenterHorizontally
+    ) {
+        Text("Deneme alarmı", fontSize = big(38), fontWeight = FontWeight.ExtraBold, color = Color.White, textAlign = TextAlign.Center)
+        Text("Bu ekran kendiliğinden açıldıysa ve ses duyduysanız alarm çalışıyor.", fontSize = big(26),
+            color = Color.White, textAlign = TextAlign.Center, lineHeight = big(34))
+        BigButton("Duydum", big(40), 100.dp, Yellow, Navy, icon = R.drawable.ic_check) {
+            Alarms.finishTest(this@AlarmActivity)
+            finish()
+        }
     }
 }

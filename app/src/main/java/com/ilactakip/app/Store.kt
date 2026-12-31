@@ -2,16 +2,28 @@ package com.ilactakip.app
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.os.UserManager
 import androidx.compose.runtime.mutableIntStateOf
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.time.LocalDate
 
+/**
+ * Telefon yeniden başlayıp kilidi henüz açılmamışken de okunabilen alan. Alarm o sırada da çalabilsin diye
+ * ilaç saatleri burada durur. Fotoğraflar normal alandadır, kilit açılana kadar yerlerine simge görünür.
+ */
+fun Context.alwaysReadable(): Context =
+    if (isDeviceProtectedStorage) this else createDeviceProtectedStorageContext()
+
 /** Bütün bilgiler yalnızca bu telefonda, uygulamanın kendi alanında saklanır. */
 @SuppressLint("ApplySharedPref")
 class Store private constructor(context: Context) {
-    private val prefs = context.getSharedPreferences("ilac", Context.MODE_PRIVATE)
+    private val prefs = context.alwaysReadable().run {
+        // 1.3 ve öncesinden kalan kayıtlar bir kez taşınır.
+        if (context.getSystemService(UserManager::class.java).isUserUnlocked) moveSharedPreferencesFrom(context, "ilac")
+        getSharedPreferences("ilac", Context.MODE_PRIVATE)
+    }
     val photoDir = File(context.filesDir, "photos").apply { mkdirs() }
 
     /** Ekranlar bunu okuyarak değişiklikten haberdar olur. */

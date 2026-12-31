@@ -10,6 +10,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { deneme: [emulator, cold] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -19,7 +22,7 @@ jobs:
       - run: gradle --no-daemon testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
-          name: apk-unsigned
+          name: apk-unsigned-${{ matrix.deneme }}
           path: app/build/outputs/apk/release/*.apk
       - name: KVM
         run: |
@@ -31,17 +34,17 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          script: ./ci/cold.sh > cold.txt 2>&1; cat cold.txt; cp cold.txt shots/cold.txt; grep -q KALDI cold.txt && exit 1 || true
+          script: ./ci/run.sh ${{ matrix.deneme }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: shots, path: shots }
+        with: { name: "shots-${{ matrix.deneme }}", path: shots }
       - name: Çıktıları ci-output dalına koy
         if: always()
         run: |
           out=$(mktemp -d)
           cp -r shots app/build/outputs/apk/release/*.apk "$out"/ || true
           cd "$out"
-          git init -q -b ci-output
+          git init -q -b ci-output-${{ matrix.deneme }}
           git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Output of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-output
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-output-${{ matrix.deneme }}

@@ -1,16 +1,10 @@
 package com.ilactakip.app
 
 import android.Manifest
-import android.app.AlarmManager
-import android.app.NotificationManager
 import android.content.ActivityNotFoundException
-import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -91,11 +85,16 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             AppTheme {
-                // "today", "manage", "add" ya da düzenlenen ilaç için "edit:<kimlik>"
-                var screen by rememberSaveable { mutableStateOf("today") }
+                // "setup", "today", "manage", "check", "add" ya da düzenlenen ilaç için "edit:<kimlik>".
+                // Eksik izin varsa uygulama her açılışta kurulum sayfalarıyla başlar.
+                var screen by rememberSaveable {
+                    mutableStateOf(if (Health.problems(this).isEmpty() && Health.tested(this)) "today" else "setup")
+                }
                 when {
                     screen == "today" -> TodayScreen(resumed.intValue) { screen = it }
-                    screen == "manage" -> ManageScreen({ screen = "edit:$it" }) { screen = "today" }
+                    screen == "setup" -> SetupScreen(resumed.intValue) { screen = "today" }
+                    screen == "check" -> CheckScreen(resumed.intValue, { screen = "setup" }) { screen = "manage" }
+                    screen == "manage" -> ManageScreen({ screen = "edit:$it" }, { screen = "check" }) { screen = "today" }
                     screen == "add" -> EditFlow(null) { screen = "today" }
                     else -> key(screen) { EditFlow(screen.removePrefix("edit:")) { screen = "manage" } }
                 }
@@ -105,42 +104,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        resumed.intValue++
+        Log.add(this, "Uygulama açıldı")
+        Health.noticeMissed(this)
         Alarms.arm(this)
-    }
-}
-
-private class Problem(val text: String, val button: String, val fix: (Context) -> Unit)
-
-private fun open(c: Context, action: String, pkg: Boolean) = try {
-    c.startActivity(Intent(action).apply { if (pkg) data = Uri.parse("package:${c.packageName}") })
-} catch (e: ActivityNotFoundException) {
-    c.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${c.packageName}")))
-}
-
-/** Alarmın çalmasını engelleyen ilk telefon ayarı. */
-private fun findProblem(c: Context): Problem? {
-    val nm = c.getSystemService(NotificationManager::class.java)
-    val ringOff = nm.getNotificationChannel(Alarms.CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE
-    return when {
-        !NotificationManagerCompat.from(c).areNotificationsEnabled() || ringOff ->
-            Problem("Bildirim izni kapalı. Hatırlatma yapılamaz.", "İzin ver") {
-                it.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(Settings.EXTRA_APP_PACKAGE, it.packageName))
-            }
-        Build.VERSION.SDK_INT >= 31 && !c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() ->
-            Problem("Alarm izni kapalı. Hatırlatma geç gelebilir.", "İzin ver") {
-                open(it, Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, true)
-            }
-        Build.VERSION.SDK_INT >= 34 && !nm.canUseFullScreenIntent() ->
-            Problem("Tam ekran izni kapalı. Alarm ekranı kendiliğinden açılmaz.", "İzin ver") {
-                open(it, Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, true)
-            }
-        c.getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_ALARM) == 0 ->
-            Problem("Alarm sesi kapalı. Hatırlatma duyulmaz.", "Sesi aç") {
-                open(it, Settings.ACTION_SOUND_SETTINGS, false)
-            }
-        else -> null
+        resumed.intValue++
     }
 }
 
@@ -172,14 +139,9 @@ private fun TodayScreen(resumed: Int, go: (String) -> Unit) {
     val store = Store.get(c)
     val zone = ZoneId.systemDefault()
     var now by remember(resumed) { mutableLongStateOf(System.currentTimeMillis()) }
-    var asked by remember { mutableIntStateOf(0) }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { asked++ }
-    LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(c).areNotificationsEnabled())
-            ask.launch(Manifest.permission.POST_NOTIFICATIONS)
-    }
     LaunchedEffect(resumed) { while (true) { delay(15_000); now = System.currentTimeMillis() } }
-    val problem = remember(resumed, asked, now) { findProblem(c) }
+    val problem = remember(resumed, now) { Health.problems(c).firstOrNull() }
+    var missed by remember(resumed) { mutableStateOf(Health.missedAt(c)) }
     val date = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
 
     Page {
@@ -189,9 +151,20 @@ private fun TodayScreen(resumed: Int, go: (String) -> Unit) {
             Title("Bugünün ilaçları")
         }
         ScrollArea {
-            if (problem != null) Card(BorderStroke(3.dp, Rust)) {
-                Text(problem.text, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = Rust)
-                BigButton(problem.button, 24.sp, 60.dp, Rust, Color.White) { problem.fix(c) }
+            missed?.let { at ->
+                Card(BorderStroke(3.dp, Rust)) {
+                    Text("${moment(at)} hatırlatması çalmadı.", fontSize = big(22), fontWeight = FontWeight.SemiBold, color = Rust)
+                    BigButton(if (problem != null) "Telefon ayarını düzelt" else "Tamam", big(24), 60.dp, Rust, Color.White) {
+                        Health.forgetMissed(c)
+                        missed = null
+                        if (problem != null) go("setup")
+                    }
+                }
+            }
+            if (problem != null && missed == null) Card(BorderStroke(3.dp, Rust)) {
+                Text("Eksik ayar var: ${problem.title}. Alarm çalmayabilir.", fontSize = big(22),
+                    fontWeight = FontWeight.SemiBold, color = Rust)
+                BigButton("Düzelt", big(24), 60.dp, Rust, Color.White) { go("setup") }
             }
             key(store.version.intValue) {
                 val doses = Engine.doses(store.medicines, date, zone)
@@ -252,7 +225,7 @@ private fun DoseCard(d: Dose, taken: Boolean, now: Long, setTaken: (Boolean) -> 
 
 /** İlaçları düzenleme ve silme. Günlük ekran sade kalsın diye ayrı bir sayfadır. */
 @Composable
-private fun ManageScreen(edit: (String) -> Unit, close: () -> Unit) {
+private fun ManageScreen(edit: (String) -> Unit, check: () -> Unit, close: () -> Unit) {
     val store = Store.get(LocalContext.current)
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
     Page {
@@ -279,8 +252,106 @@ private fun ManageScreen(edit: (String) -> Unit, close: () -> Unit) {
                 }
             }
         }
+        BigButton("Alarm kontrolü", big(24), 64.dp, Color.White, Navy, border = BorderStroke(2.dp, Navy), onClick = check)
     }
     store.medicines.find { it.id == deleting }?.let { m -> DeleteDialog(m) { deleting = null } }
+}
+
+/**
+ * İlk açılışta ve bir izin eksildiğinde: her sayfada tek izin, tek büyük düğme. Kullanıcı ayardan dönünce
+ * izin verilmişse sonraki sayfaya kendiliğinden geçer. En sonda alarm denenir.
+ */
+@Composable
+private fun SetupScreen(resumed: Int, close: () -> Unit) {
+    val c = LocalContext.current
+    var refresh by remember { mutableIntStateOf(0) }
+    var skipped by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var opened by rememberSaveable { mutableStateOf("") }
+    var warned by rememberSaveable { mutableStateOf("") }
+    var testing by rememberSaveable { mutableStateOf(false) }
+    val all = remember(resumed, refresh) { Health.problems(c) }
+    val left = all.filter { it.id !in skipped }
+    val problem = left.firstOrNull()
+    var total by rememberSaveable { mutableIntStateOf(left.size) }
+    total = maxOf(total, left.size)
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        // Telefon soruyu artık göstermiyorsa ayar sayfası açılır.
+        if (!ok && !(c as ComponentActivity).shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))
+            Health.problems(c).find { it.id == "bildirim" }?.fix?.invoke(c)
+        refresh++
+    }
+    BackHandler { close() }
+
+    @Composable
+    fun later(onClick: () -> Unit) = TextButton(onClick, Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+        Text("Sonra", fontSize = big(22), fontWeight = FontWeight.SemiBold, color = Muted)
+    }
+
+    Page {
+        if (problem != null) {
+            Text("İzinler  ${total - left.size + 1} / $total", fontSize = big(22), fontWeight = FontWeight.SemiBold, color = Muted)
+            Title(problem.title)
+            ScrollArea {
+                Text(problem.text, fontSize = big(26), lineHeight = big(34), color = Navy)
+                if (warned == problem.id) Text("Telefon bu iznin hâlâ kapalı olduğunu söylüyor. Bir kez daha bakın.",
+                    fontSize = big(24), lineHeight = big(30), fontWeight = FontWeight.SemiBold, color = Rust)
+                else if (problem.confirm && opened == problem.id) Text("Açtıysanız “Yaptım”a basın.", fontSize = big(24),
+                    fontWeight = FontWeight.SemiBold, color = Navy)
+            }
+            val again = problem.confirm && opened == problem.id
+            if (again) BigButton("Yaptım", big(28), 72.dp, Blue, Color.White, icon = R.drawable.ic_check) {
+                if (!Health.confirm(c, problem, warned == problem.id)) warned = problem.id
+                refresh++
+            }
+            BigButton(problem.button, big(28), 72.dp, if (again) Color.White else Blue, if (again) Blue else Color.White,
+                border = if (again) BorderStroke(2.dp, Blue) else null) {
+                opened = problem.id
+                Log.add(c, "İzin istendi: ${problem.id}")
+                if (problem.id == "bildirim" && Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(c).areNotificationsEnabled())
+                    ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else problem.fix(c)
+            }
+            later { skipped = ArrayList(skipped + problem.id) }
+        } else {
+            Title("Alarmı deneyelim")
+            ScrollArea {
+                Text(if (testing) "Alarm bir dakika sonra çalacak. Şimdi telefonun ekranını kapatıp bekleyin."
+                    else "Düğmeye basın, sonra telefonun ekranını kapatıp bir dakika bekleyin. Ses duymalı ve ekranın " +
+                        "kendiliğinden açıldığını görmelisiniz.", fontSize = big(26), lineHeight = big(34), color = Navy)
+                if (all.isNotEmpty()) Text("Verilmeyen izinler var, alarm çalmayabilir.", fontSize = big(24),
+                    lineHeight = big(30), fontWeight = FontWeight.SemiBold, color = Rust)
+            }
+            BigButton("Alarmı dene", big(28), 72.dp, if (testing) Color.White else Blue, if (testing) Blue else Color.White,
+                border = if (testing) BorderStroke(2.dp, Blue) else null) { Alarms.startTest(c); testing = true }
+            if (Health.tested(c)) BigButton("Bitti", big(28), 72.dp, Blue, Color.White, onClick = close) else later(close)
+        }
+    }
+}
+
+/** Yakını için: sıradaki alarm, eksik ayar, deneme ve sorun kaydını gönderme. */
+@Composable
+private fun CheckScreen(resumed: Int, setup: () -> Unit, close: () -> Unit) {
+    val c = LocalContext.current
+    val problems = remember(resumed) { Health.problems(c) }
+    val next = remember(resumed) { Alarms.next(c) }
+    Page {
+        BackRow(back = close)
+        Title("Alarm kontrolü")
+        ScrollArea {
+            Text("Sıradaki alarm: ${next?.let(::moment) ?: "yok"}", fontSize = big(24), fontWeight = FontWeight.SemiBold, color = Navy)
+            Text(if (problems.isEmpty()) "Bilinen eksik ayar yok." else "Eksik: " + problems.joinToString { it.title },
+                fontSize = big(22), lineHeight = big(28), color = if (problems.isEmpty()) Green else Rust)
+        }
+        BigButton("İzinler ve deneme", big(24), 72.dp, Blue, Color.White) {
+            // Telefonun bildirmediği ayarlar da yeniden gösterilsin.
+            Health.forgetConfirmations(c)
+            setup()
+        }
+        BigButton("Alarm kaydını gönder", big(24), 64.dp, Color.White, Navy, border = BorderStroke(2.dp, Navy)) {
+            c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, Health.report(c)), "Alarm kaydını gönder"))
+        }
+    }
 }
 
 private fun hours(times: List<Int>) = times.sorted().joinToString("  ") { clock(it) }

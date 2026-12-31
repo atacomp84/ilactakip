@@ -53,6 +53,7 @@ class FlowTest {
     }
 
     @Test fun ekleCalAldim() {
+        Health.testHeard(c)
         open()
         find("Henüz ilaç yok", 60_000); shot("1-bos")
         find("İlaç ekle").click()
@@ -94,6 +95,8 @@ class FlowTest {
         assertNotNull("Tekrar çalmadı", dev.wait(Until.findObject(By.text("10 dakika sonra hatırlat")), 100_000))
         assertTrue("Tekrar bildirimi", nm.activeNotifications.any { it.notification.channelId == Alarms.CHANNEL })
 
+        // Ses servisi çalışıyor olmalı.
+        assertTrue("Ses başladı kaydı", Log.read(c).contains("Ses başladı"))
         find("Aldım").click()
         dev.wait(Until.gone(By.text("10 dakika sonra hatırlat")), 10_000)
         assertTrue("Alındı kaydı", key in store.taken)

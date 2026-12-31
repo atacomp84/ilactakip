@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- allowBackup=false: ilaç bilgileri telefondan dışarı çıkmaz -->
@@ -23,12 +27,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".AlarmActivity" android:exported="false" android:launchMode="singleInstance"
+        <activity android:name=".AlarmActivity" android:directBootAware="true" android:exported="false" android:launchMode="singleInstance"
             android:taskAffinity="" android:excludeFromRecents="true"
             android:showWhenLocked="true" android:turnScreenOn="true" />
-        <receiver android:name=".AlarmReceiver" android:exported="false" />
-        <receiver android:name=".RestartReceiver" android:exported="true">
+        <service android:name=".RingService" android:directBootAware="true" android:exported="false" android:foregroundServiceType="systemExempted" />
+        <service android:name=".WatchJob" android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver android:name=".AlarmReceiver" android:directBootAware="true" android:exported="false" />
+        <receiver android:name=".RestartReceiver" android:directBootAware="true" android:exported="true">
             <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />
@@ -42,5 +50,7 @@
     </application>
     <queries>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <package android:name="com.miui.securitycenter" />
+        <package android:name="com.miui.powerkeeper" />
     </queries>
 </manifest>
