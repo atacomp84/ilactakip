@@ -1,7 +1,7 @@
 name: APK
 on:
   push:
-    branches: [main]
+    branches: [main, alarm-fix]
     paths-ignore: ["server/**"]
   workflow_dispatch:
 permissions:
@@ -31,7 +31,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          script: ./ci/emulator.sh
+          script: ./ci/cold.sh > cold.txt 2>&1; cat cold.txt; cp cold.txt shots/cold.txt; grep -q KALDI cold.txt && exit 1 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots, path: shots }
