@@ -123,7 +123,7 @@ object Alarms {
         val (last, ring) = due.partition { now >= it.until }
         if (due.isNotEmpty()) Log.add(c, "$source: " + due.joinToString { clock(it.minute) } +
             if (ring.isEmpty()) " alınmadı sayıldı" else " çalıyor")
-        if (ring.isNotEmpty()) ring(c, names(ring))
+        if (ring.isNotEmpty()) { Health.testOver(c); ring(c, names(ring)) }
         if (last.isNotEmpty()) {
             if (ringing(c).isEmpty()) silence(c)
             show(c, MISSED_ID, NotificationCompat.Builder(c, MISSED).setSmallIcon(R.drawable.ic_pill)

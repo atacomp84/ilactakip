@@ -100,6 +100,8 @@ object Health {
     fun forgetMissed(c: Context) { prefs(c).edit().remove("missed").commit() }
 
     fun testRang(c: Context) { prefs(c).edit().putLong("testAt", System.currentTimeMillis()).commit() }
+    /** Deneme sürerken gerçek alarm geldiyse ekranda o görünür. */
+    fun testOver(c: Context) { prefs(c).edit().remove("testAt").commit() }
     fun testHeard(c: Context) { prefs(c).edit().remove("testAt").putBoolean("tested", true).commit() }
     fun testRinging(c: Context) = System.currentTimeMillis() - prefs(c).getLong("testAt", 0) in 0..Alarms.RING_FOR
     fun tested(c: Context) = prefs(c).getBoolean("tested", false)

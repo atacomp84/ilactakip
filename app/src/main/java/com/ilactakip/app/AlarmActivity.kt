@@ -40,7 +40,8 @@ class AlarmActivity : ComponentActivity() {
                 key(store.version.intValue) {
                     val all = Alarms.ringing(this)
                     val dose = all.firstOrNull()
-                    if (dose == null && Health.testRinging(this)) TestAlarm()
+                    // Deneme çalarken bekleyen gerçek ilaç gösterilmez; yanlışlıkla "Aldım" denmesin.
+                    if (Health.testRinging(this)) TestAlarm()
                     else if (dose == null) LaunchedEffect(Unit) { finish() } else Column(
                         Modifier.fillMaxSize().background(Navy).safeDrawingPadding().padding(24.dp, 16.dp),
                         Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally
