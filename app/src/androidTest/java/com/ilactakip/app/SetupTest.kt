@@ -42,7 +42,7 @@ class SetupTest {
     private fun exempt() = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
 
     @Test fun izinlerVeDeneme() {
-        Health.pretendXiaomi = true
+        Health.pretendXiaomi = true; dev.wakeUp(); dev.pressMenu()
         Health.forgetConfirmations(c)
         dev.executeShellCommand("dumpsys deviceidle whitelist -${c.packageName}")
         assertFalse(exempt())

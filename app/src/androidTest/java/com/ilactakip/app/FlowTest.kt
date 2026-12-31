@@ -53,7 +53,7 @@ class FlowTest {
     }
 
     @Test fun ekleCalAldim() {
-        Health.testHeard(c)
+        Health.testHeard(c); dev.wakeUp(); dev.pressMenu()
         open()
         find("Henüz ilaç yok", 60_000); shot("1-bos")
         find("İlaç ekle").click()

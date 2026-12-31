@@ -33,7 +33,7 @@ class RingService : Service() {
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         text = i?.getStringExtra("text") ?: text
         try {
-            ServiceCompat.startForeground(this, Alarms.RING_ID, Alarms.alarmNotification(this, text, Alarms.CHANNEL).build(),
+            ServiceCompat.startForeground(this, Alarms.newRingId(), Alarms.alarmNotification(this, text, Alarms.CHANNEL).build(),
                 if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED else 0)
         } catch (e: RuntimeException) {
             Log.add(this, "Alarm servisi açılamadı: ${e.javaClass.simpleName}")

@@ -58,7 +58,9 @@ object Alarms {
     const val CHANNEL = "alarm2"
     const val BACKUP = "alarm"
     const val MISSED = "missed"
-    const val RING_ID = 1
+    /** Her çalışta diğeri kullanılır: güncellenen bildirim ekranı açmaz, yeni bildirim açar. */
+    private val RING_IDS = listOf(1, 4)
+    private var ringId = RING_IDS[0]
     private const val MISSED_ID = 2
     private const val WAITING_ID = 3
     const val RING_FOR = 3 * Engine.MINUTE
@@ -146,6 +148,8 @@ object Alarms {
         }
     }
 
+    fun newRingId(): Int = RING_IDS.first { it != ringId }.also { ringId = it }
+
     fun alarmNotification(c: Context, text: String, channel: String): NotificationCompat.Builder {
         val open = activity(c, AlarmActivity::class.java)
         return NotificationCompat.Builder(c, channel).setSmallIcon(R.drawable.ic_pill)
@@ -160,7 +164,8 @@ object Alarms {
     fun ringByNotification(c: Context, text: String) {
         val n = alarmNotification(c, text, BACKUP).setTimeoutAfter(RING_FOR).build()
         n.flags = n.flags or Notification.FLAG_INSISTENT
-        show(c, RING_ID, n)
+        RING_IDS.forEach { c.getSystemService(NotificationManager::class.java).cancel(it) }
+        show(c, newRingId(), n)
     }
 
     /** Ses sustu ama ilaç alınmadı: sessiz bir bildirim ekranda kalır. */
@@ -177,7 +182,7 @@ object Alarms {
     private fun silence(c: Context) {
         c.stopService(Intent(c, RingService::class.java))
         val nm = c.getSystemService(NotificationManager::class.java)
-        nm.cancel(RING_ID); nm.cancel(WAITING_ID)
+        (RING_IDS + WAITING_ID).forEach { nm.cancel(it) }
     }
 
     fun setTaken(c: Context, d: Dose, value: Boolean) {

@@ -43,7 +43,7 @@ class ScreensTest {
         val store = Store.get(c)
         val nm = c.getSystemService(NotificationManager::class.java)
         nm.cancelAll()
-        Health.testHeard(c)
+        Health.testHeard(c); dev.wakeUp(); dev.pressMenu()
         store.medicines.forEach { store.delete(it.id) }
         val now = LocalTime.now().let { it.hour * 60 + it.minute }
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!
