@@ -42,9 +42,15 @@ class SetupTest {
     }
     private fun exempt() = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
 
+    /** Önceki denemeden kalan "durduruldu" ve "ekran açılmadı" izleri. */
+    private fun forgetSigns() {
+        c.alwaysReadable().getSharedPreferences("durum", Context.MODE_PRIVATE).edit().remove("lost").remove("darkRing").commit()
+    }
+
     @Test fun izinlerVeDeneme() {
         Health.pretendXiaomi = true; dev.wakeUp(); dev.pressMenu()
         Health.forgetConfirmations(c)
+        forgetSigns()
         dev.executeShellCommand("dumpsys deviceidle whitelist -${c.packageName}")
         assertFalse(exempt())
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!
@@ -99,5 +105,6 @@ class SetupTest {
         confirmPage("5-pil", "Pil tasarrufu")
         assertEquals(emptyList<String>(), Health.problems(c).map { it.id })
         Health.pretendXiaomi = false
+        forgetSigns()
     }
 }
