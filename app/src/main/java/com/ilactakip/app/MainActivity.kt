@@ -109,13 +109,18 @@ class MainActivity : ComponentActivity() {
         Health.noticeMissed(this)
         Alarms.arm(this)
         resumed.intValue++
+        window.decorView.postDelayed({ keepAlarms() }, 15_000)
     }
 
-    // Telefon uygulamayı az önce durdurduysa alarmları birkaç saniye gecikmeyle silebiliyor; ayrılırken yeniden kurulur.
-    override fun onStop() {
-        super.onStop()
+    // Telefon uygulamayı az önce durdurduysa alarmları birkaç saniye gecikmeyle silebiliyor; bu yüzden yeniden kurulur.
+    private fun keepAlarms() {
         Alarms.arm(this)
         WatchJob.schedule(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        keepAlarms()
     }
 }
 

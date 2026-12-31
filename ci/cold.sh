@@ -43,6 +43,8 @@ tap "İzin ver" && sleep 3 && shot ilk-2 && tap "Allow"; sleep 3; shot ilk-3
 if sh_ dumpsys package $P | grep -q 'POST_NOTIFICATIONS: granted=true'; then echo "GECTI: ilk açılışta bildirim izni"; else echo "KALDI: bildirim izni"; fail=1; fi
 sh_ dumpsys deviceidle whitelist +$P >/dev/null
 sh_ am force-stop $P; sh_ pm clear $P >/dev/null; sh_ pm grant $P android.permission.POST_NOTIFICATIONS
+# Telefon yeni açıldığında "durduruldu" haberi saniyelerce gecikip yeni kurulan alarmı silebiliyor; önce bitmesi beklenir.
+sh_ am wait-for-broadcast-idle >/dev/null 2>&1
 T=$(( ($(now) / 60 + 2) * 60 ))           # ilaç saati: iki dakika sonrası
 M=$(( 10#$(sh_ date -d "@$T" +%H) * 60 + 10#$(sh_ date -d "@$T" +%M) ))
 J="[{&quot;id&quot;:&quot;soguk&quot;,&quot;name&quot;:&quot;Deneme ilacı&quot;,&quot;times&quot;:[{&quot;minute&quot;:$M,&quot;since&quot;:$(now)000}]}]"
