@@ -1,0 +1,82 @@
+GECTI: ilk açılışta bildirim izni
+/tmp/ilac.xml: 1 file pushed, 0 skipped. 5.3 MB/s (259 bytes in 0.000s)
+kurulu alarm: origWhen=2026-12-31 20:36:00.000 
+GECTI: uygulama kapalı, telefon uykuda
+  ekran: mWakefulness=Awake
+  ustte: com.ilactakip.app/.AlarmActivity
+  bildirim: 1
+  ses: 1
+  son ses kaydı: 31.12 20:36:00  Ses başladı
+GECTI: ses üç dakika sonra sustu
+GECTI: cevapsız alarmın yarım saat sonraki tekrarı
+  ekran: mWakefulness=Awake
+  ustte: com.ilactakip.app/.AlarmActivity
+  bildirim: 1
+  ses: 1
+  son ses kaydı: 31.12 21:06:00  Ses başladı
+GECTI: ertesi gün
+  ekran: mWakefulness=Awake
+  ustte: com.ilactakip.app/.AlarmActivity
+  bildirim: 3
+  ses: 1
+  son ses kaydı: 01.01 20:36:00  Ses başladı
+GECTI: yeniden başlatmadan sonra
+  ekran: mWakefulness=Awake
+  ustte: com.ilactakip.app/.AlarmActivity
+  bildirim: 3
+  ses: 1
+  son ses kaydı: 02.01 20:36:02  Ses başladı
+GECTI: zorla durdurma fark edildi
+Pin set to '1234'
+kullanıcı durumu: RUNNING_LOCKED
+GECTI: PIN kilidi açılmadan
+  ekran: mWakefulness=Awake
+  ustte: com.ilactakip.app/.AlarmActivity
+  bildirim: 3
+  ses: 1
+  son ses kaydı: 03.01 20:36:00  Ses başladı
+31.12 20:34:16  Uygulama açıldı
+31.12 20:34:16  Alarm kuruldu: 31.12 20:36
+31.12 20:36:00  Alarm kuruldu: 31.12 21:06
+31.12 20:36:00  Alarm: 20:36 çalıyor
+31.12 20:36:00  Ses başladı
+31.12 20:36:00  Alarm ekranı açıldı
+31.12 20:39:00  Ses üç dakika çaldı, cevap yok
+31.12 21:05:55  Yeniden kuruldu: TIME_SET
+31.12 21:05:55  Yeniden kuruldu: TIME_SET
+31.12 21:06:00  Alarm kuruldu: 31.12 21:36
+31.12 21:06:00  Alarm: 20:36 çalıyor
+31.12 21:06:00  Ses başladı
+31.12 21:06:00  Alarm ekranı açıldı
+31.12 21:09:00  Ses üç dakika çaldı, cevap yok
+31.12 23:46:00  Yeniden kuruldu: TIME_SET
+31.12 23:46:00  Yeniden kuruldu: TIME_SET
+31.12 23:46:05  Alarm kuruldu: 01.01 20:36
+31.12 23:46:05  Alarm: 20:36 alınmadı sayıldı
+01.01 20:35:55  Yeniden kuruldu: TIME_SET
+01.01 20:35:55  Yeniden kuruldu: TIME_SET
+01.01 20:36:00  Alarm kuruldu: 01.01 21:06
+01.01 20:36:00  Alarm: 20:36 çalıyor
+01.01 20:36:00  Ses başladı
+01.01 20:36:01  Alarm ekranı açıldı
+31.12 20:43:12  Yeniden kuruldu: LOCKED_BOOT_COMPLETED
+31.12 20:43:22  Yeniden kuruldu: BOOT_COMPLETED
+02.01 20:35:56  Yeniden kuruldu: TIME_SET
+02.01 20:35:56  Alarm kuruldu: 02.01 20:36
+02.01 20:35:56  Yedek kontrol: 20:36 alınmadı sayıldı
+02.01 20:35:56  Yeniden kuruldu: TIME_SET
+02.01 20:36:01  Alarm kuruldu: 02.01 21:06
+02.01 20:36:01  Alarm: 20:36 çalıyor
+02.01 20:36:02  Ses başladı
+02.01 20:36:02  Alarm ekranı açıldı
+02.01 20:36:04  UYARI: kurulu alarm silinmiş, telefon uygulamayı durdurmuş
+02.01 20:36:04  Uygulama açıldı
+31.12 20:44:25  Yeniden kuruldu: LOCKED_BOOT_COMPLETED
+31.12 20:44:25  Kurulu alarm yok
+03.01 20:35:55  Yeniden kuruldu: TIME_SET
+03.01 20:35:55  Alarm kuruldu: 02.01 21:06
+03.01 20:35:55  Yeniden kuruldu: TIME_SET
+03.01 20:36:00  Alarm kuruldu: 03.01 21:06
+03.01 20:36:00  Alarm: 20:36, 20:36 çalıyor
+03.01 20:36:00  Ses başladı
+03.01 20:36:00  Alarm ekranı açıldı
