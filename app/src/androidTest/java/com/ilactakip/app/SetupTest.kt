@@ -78,6 +78,7 @@ class SetupTest {
             tap("Yaptım")
         }
         confirmPage("3-otomatik", "Otomatik başlatma")
+        find("Alarmı deneyelim") // onay kaydedilince bu sayfa gelir
         assertEquals(emptyList<String>(), Health.problems(c).map { it.id })
 
         page("6-dene", "Alarmı deneyelim")
@@ -106,6 +107,7 @@ class SetupTest {
         confirmPage("3b-otomatik", "Otomatik başlatma")
         confirmPage("4-kilit", "Kilit ekranı izni")
         confirmPage("5-pil", "Pil tasarrufu")
+        find("Alarmı deneyelim") // onay kaydedilince bu sayfa gelir
         assertEquals(emptyList<String>(), Health.problems(c).map { it.id })
     }
 }
