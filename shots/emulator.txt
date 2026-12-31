@@ -1,0 +1,141 @@
+Performing Streamed Install
+Success
+Performing Streamed Install
+Success
+Added: com.ilactakip.app
+
+com.ilactakip.app.FlowTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: 135.593
+
+OK (1 test)
+
+
+
+com.ilactakip.app.ScreensTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: 28.255
+
+OK (1 test)
+
+
+
+com.ilactakip.app.SetupTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: 97.594
+
+OK (1 test)
+
+
+
+com.ilactakip.app.ScreensTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: 26.241
+
+OK (1 test)
+
+
+
+com.ilactakip.app.SetupTest:s_glBindAttribLocation: bind attrib 0 name position
+s_glBindAttribLocation: bind attrib 1 name color
+s_glBindAttribLocation: bind attrib 2 name localCoord
+.
+
+Time: 95.478
+
+OK (1 test)
+
+
+31.12 20:33:59  Uygulama açıldı
+31.12 20:34:07  Alarm kuruldu: 01.01 08:00
+31.12 20:34:07  Alarm kuruldu: 31.12 20:35
+31.12 20:35:00  Alarm kuruldu: 31.12 21:05
+31.12 20:35:00  Alarm: 20:35 çalıyor
+31.12 20:35:00  Ses başladı
+31.12 20:35:00  Alarm ekranı açıldı
+31.12 20:35:02  Alarm kuruldu: 31.12 20:36
+31.12 20:36:02  Alarm kuruldu: 31.12 21:06
+31.12 20:36:02  Alarm: 20:35 çalıyor
+31.12 20:36:02  Ses başladı
+31.12 20:36:02  Alarm ekranı açıldı
+31.12 20:36:03  20:35 alındı
+31.12 20:36:03  Alarm kuruldu: 01.01 08:00
+31.12 20:36:06  Uygulama açıldı
+31.12 20:36:11  Alarm kuruldu: 01.01 20:35
+31.12 20:36:18  Uygulama açıldı
+31.12 20:36:18  Kurulu alarm yok
+31.12 20:36:27  Alarm kuruldu: 01.01 08:00
+31.12 20:36:32  Alarm kuruldu: 31.12 20:36
+31.12 20:36:39  Alarm kuruldu: 31.12 21:06
+31.12 20:36:39  Alarm: 20:36, 20:36 çalıyor
+31.12 20:36:39  Ses başladı
+31.12 20:36:39  Alarm ekranı açıldı
+31.12 20:36:44  20:36 alındı
+31.12 20:36:48  Uygulama açıldı
+31.12 20:36:50  İzin istendi: pil
+31.12 20:36:52  Uygulama açıldı
+31.12 20:36:54  İzin istendi: otomatik
+31.12 20:36:57  Uygulama açıldı
+31.12 20:36:58  Kullanıcı onayladı: otomatik, telefonun bildirdiği: [null]
+31.12 20:37:00  Deneme alarmı kuruldu
+31.12 20:38:00  Deneme alarmı çalıyor
+31.12 20:38:00  Ses başladı
+31.12 20:38:00  Alarm ekranı açıldı
+31.12 20:38:02  Deneme alarmı duyuldu
+31.12 20:38:02  Uygulama açıldı
+31.12 20:38:05  Uygulama açıldı
+31.12 20:38:07  Uygulama açıldı
+31.12 20:38:08  İzin istendi: otomatik
+31.12 20:38:11  Uygulama açıldı
+31.12 20:38:13  Kullanıcı onayladı: otomatik, telefonun bildirdiği: [null]
+31.12 20:38:14  İzin istendi: kilit
+31.12 20:38:17  Uygulama açıldı
+31.12 20:38:19  Kullanıcı onayladı: kilit, telefonun bildirdiği: [null, null]
+31.12 20:38:20  İzin istendi: pil-xiaomi
+31.12 20:38:23  Uygulama açıldı
+31.12 20:38:24  Kullanıcı onayladı: pil-xiaomi, telefonun bildirdiği: []
+31.12 20:38:30  Uygulama açıldı
+31.12 20:38:30  Kurulu alarm yok
+31.12 20:38:39  Alarm kuruldu: 01.01 08:00
+31.12 20:38:44  Alarm kuruldu: 31.12 20:38
+31.12 20:38:50  Alarm kuruldu: 31.12 21:08
+31.12 20:38:50  Alarm: 20:38, 20:38 çalıyor
+31.12 20:38:50  Ses başladı
+31.12 20:38:50  Alarm ekranı açıldı
+31.12 20:38:54  20:38 alındı
+31.12 20:38:57  Uygulama açıldı
+31.12 20:38:59  İzin istendi: pil
+31.12 20:39:01  Uygulama açıldı
+31.12 20:39:03  İzin istendi: otomatik
+31.12 20:39:05  Uygulama açıldı
+31.12 20:39:07  Kullanıcı onayladı: otomatik, telefonun bildirdiği: [null]
+31.12 20:39:08  Deneme alarmı kuruldu
+31.12 20:40:08  Deneme alarmı çalıyor
+31.12 20:40:08  Ses başladı
+31.12 20:40:09  Alarm ekranı açıldı
+31.12 20:40:10  Deneme alarmı duyuldu
+31.12 20:40:10  Uygulama açıldı
+31.12 20:40:13  Uygulama açıldı
+31.12 20:40:15  Uygulama açıldı
+31.12 20:40:16  İzin istendi: otomatik
+31.12 20:40:19  Uygulama açıldı
+31.12 20:40:21  Kullanıcı onayladı: otomatik, telefonun bildirdiği: [null]
+31.12 20:40:22  İzin istendi: kilit
+31.12 20:40:25  Uygulama açıldı
+31.12 20:40:27  Kullanıcı onayladı: kilit, telefonun bildirdiği: [null, null]
+31.12 20:40:27  İzin istendi: pil-xiaomi
+31.12 20:40:30  Uygulama açıldı
+31.12 20:40:32  Kullanıcı onayladı: pil-xiaomi, telefonun bildirdiği: []
+/sdcard/Android/data/com.ilactakip.app/files/: 43 files pulled, 0 skipped. 29.1 MB/s (3788563 bytes in 0.124s)

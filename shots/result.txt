@@ -1,0 +1,40 @@
+
+com.ilactakip.app.FlowTest:.
+
+Time: 135.593
+
+OK (1 test)
+
+
+
+com.ilactakip.app.ScreensTest:.
+
+Time: 28.255
+
+OK (1 test)
+
+
+
+com.ilactakip.app.SetupTest:.
+
+Time: 97.594
+
+OK (1 test)
+
+
+
+com.ilactakip.app.ScreensTest:.
+
+Time: 26.241
+
+OK (1 test)
+
+
+
+com.ilactakip.app.SetupTest:.
+
+Time: 95.478
+
+OK (1 test)
+
+
