@@ -80,6 +80,8 @@ class ScreensTest {
         while (nm.activeNotifications.isEmpty() && System.currentTimeMillis() < end) Thread.sleep(200)
         assertTrue("$prefix: alarm çalmadı", nm.activeNotifications.isNotEmpty())
         c.startActivity(Intent(c, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        page("9-alarm", "İlaç vakti", "Şeker ilacı", "Sonra 1 ilaç daha var", "Aldım", "10 dakika sonra hatırlat")
+        page("9-alarm", "İlaç vakti", "Tansiyon ilacı", "Sonra 1 ilaç daha var", "Aldım", "10 dakika sonra hatırlat")
+        tap("Aldım")
+        get(By.text("Şeker ilacı"), "ikinci ilaç")
     }
 }
