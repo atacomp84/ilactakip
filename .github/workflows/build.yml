@@ -1,7 +1,7 @@
 name: APK
 on:
   push:
-    branches: [main, alarm-fix]
+    branches: [main, alarm-check]
     paths-ignore: ["server/**"]
   workflow_dispatch:
 permissions:
@@ -41,7 +41,7 @@ jobs:
           out=$(mktemp -d)
           cp -r shots app/build/outputs/apk/release/*.apk "$out"/ || true
           cd "$out"
-          git init -q -b ci-output
+          git init -q -b ci-output-old
           git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Output of $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-output
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" ci-output-old

@@ -47,7 +47,7 @@ sleepy; jump $(( T + 1795 )); sleep 6
 check "cevapsız alarmın yarım saat sonraki tekrarı" soguk-2
 
 # Gün boyu cevap yok; ertesi gün aynı saatte çalmalı.
-sleep 2; sh_ input keyevent KEYCODE_SLEEP; jump $(( T + 11400 )); sleep 5; sleepy
+sleep 5; sh_ input keyevent KEYCODE_SLEEP; sleep 185; jump $(( T + 11400 )); sleep 5; sleepy
 jump $(( T + 86395 )); sleep 6
 check "ertesi gün" soguk-3
 
