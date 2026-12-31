@@ -193,7 +193,7 @@ object Health {
             })
             // Bu iki sayfa yalnızca gerçekten sorun görülünce sorulur; herkesi baştan uğraştırmaz.
             val dark = stayedDark(c)
-            if (dark > 0) ask(Problem("kilit", "Kilit ekranı izni", "Alarm çaldı ama ekran açılmadı. Açılan sayfada ikisini de açın:\n• Kilit ekranında göster\n" +
+            if (dark > 0) ask(Problem("kilit", "Kilit ekranı izni", "Ekran açılmadı. Şu ikisini açın:\n• Kilit ekranında göster\n" +
                 "• Arka planda yeni pencere aç", "Sayfayı aç", true, listOf(LOCK_SCREEN, BACKGROUND_WINDOW)) {
                 val i = Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", it.packageName)
                 open(it, Intent(i).setClassName("com.miui.securitycenter",
