@@ -110,6 +110,13 @@ class MainActivity : ComponentActivity() {
         Alarms.arm(this)
         resumed.intValue++
     }
+
+    // Telefon uygulamayı az önce durdurduysa alarmları birkaç saniye gecikmeyle silebiliyor; ayrılırken yeniden kurulur.
+    override fun onStop() {
+        super.onStop()
+        Alarms.arm(this)
+        WatchJob.schedule(this)
+    }
 }
 
 private val PagePadding = PaddingValues(20.dp, 12.dp)
