@@ -1,7 +1,7 @@
 name: APK
 on:
   push:
-    branches: [main]
+    branches: [main, alarm-fix]
     paths-ignore: ["server/**"]
   workflow_dispatch:
 permissions:
@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: { deneme: [emulator, cold] }
+      matrix: { deneme: [ilk1, ilk2, ilk3, ilk4, ilk5, ilk6, ilk7, ilk8] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
