@@ -1,0 +1,20 @@
+GECTI: ilk açılışta bildirim izni
+/tmp/ilac.xml: 1 file pushed, 0 skipped. 3.6 MB/s (259 bytes in 0.000s)
+kurulu alarm: origWhen=2026-12-31 20:05:00.000 
+GECTI: tur 1
+GECTI: ilk açılışta bildirim izni
+/tmp/ilac.xml: 1 file pushed, 0 skipped. 4.0 MB/s (259 bytes in 0.000s)
+kurulu alarm: origWhen=2026-12-31 20:07:00.000 
+GECTI: tur 2
+GECTI: ilk açılışta bildirim izni
+/tmp/ilac.xml: 1 file pushed, 0 skipped. 4.4 MB/s (259 bytes in 0.000s)
+kurulu alarm: origWhen=2026-12-31 20:09:00.000 
+GECTI: tur 3
+GECTI: ilk açılışta bildirim izni
+/tmp/ilac.xml: 1 file pushed, 0 skipped. 4.0 MB/s (259 bytes in 0.000s)
+kurulu alarm: origWhen=2026-12-31 20:53:26.178 
+GECTI: tur 4
+GECTI: ilk açılışta bildirim izni
+/tmp/ilac.xml: 1 file pushed, 0 skipped. 3.5 MB/s (259 bytes in 0.000s)
+kurulu alarm: origWhen=2026-12-31 20:25:00.000 
+GECTI: tur 5
