@@ -1,0 +1,8 @@
+GECTI: 1 (1s)
+GECTI: 2 (1s)
+GECTI: 3 (1s)
+GECTI: 4 (1s)
+GECTI: 5 (2s)
+GECTI: 6 (1s)
+GECTI: 7 (1s)
+GECTI: 8 (1s)
