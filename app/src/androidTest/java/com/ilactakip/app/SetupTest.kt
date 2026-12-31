@@ -28,7 +28,11 @@ class SetupTest {
 
     private fun shot(n: String) = dev.takeScreenshot(File(c.getExternalFilesDir(null), "$prefix-izin-$n.png"))
     private fun find(text: String, wait: Long = 20_000) =
-        dev.wait(Until.findObject(By.textContains(text)), wait).also {
+        (1..(wait / 2_000).toInt()).firstNotNullOfOrNull {
+            // Test aracı bazen eski sayfayı önbellekte tutuyor.
+            if (android.os.Build.VERSION.SDK_INT >= 34) InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+            dev.wait(Until.findObject(By.textContains(text)), 2_000)
+        }.also {
             if (it == null) shot("hata")
             assertNotNull("$prefix: görünmüyor: $text", it)
         }!!
