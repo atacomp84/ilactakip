@@ -139,6 +139,7 @@ object Alarms {
     }
 
     private fun ring(c: Context, text: String) {
+        Health.rang(c)
         c.getSystemService(NotificationManager::class.java).cancel(WAITING_ID)
         try {
             ContextCompat.startForegroundService(c, Intent(c, RingService::class.java).putExtra("text", text))

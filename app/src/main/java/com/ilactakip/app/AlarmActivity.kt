@@ -69,6 +69,11 @@ class AlarmActivity : ComponentActivity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) Health.screenOpened(this)
+    }
+
     @Composable
     private fun TestAlarm() = Column(
         Modifier.fillMaxSize().background(Navy).safeDrawingPadding().padding(24.dp, 16.dp),

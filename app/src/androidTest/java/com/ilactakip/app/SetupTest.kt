@@ -59,7 +59,7 @@ class SetupTest {
 
         // Xiaomi sayfaları burada yok; ayar açma yolu uygulama bilgisine düşmeli, "Yaptım" yalnızca ondan sonra çıkmalı.
         assertNull(dev.findObject(By.text("Yaptım")))
-        for ((n, title) in listOf("3-otomatik" to "Otomatik başlatma", "4-kilit" to "Kilit ekranı izni", "5-pil" to "Pil tasarrufu")) {
+        fun confirmPage(n: String, title: String) {
             find(title)
             (dev.findObject(By.text("Listeyi aç")) ?: dev.findObject(By.text("Sayfayı aç"))).click()
             dev.wait(Until.gone(By.textContains("İzinler  ")), 15_000)
@@ -68,6 +68,7 @@ class SetupTest {
             find("Yaptım"); page(n, title)
             tap("Yaptım")
         }
+        confirmPage("3-otomatik", "Otomatik başlatma")
         assertEquals(emptyList<String>(), Health.problems(c).map { it.id })
 
         page("6-dene", "Alarmı deneyelim")
@@ -83,6 +84,20 @@ class SetupTest {
         assertTrue(Health.tested(c))
         assertEquals(0, c.getSystemService(android.app.NotificationManager::class.java)
             .activeNotifications.count { it.notification.channelId == Alarms.CHANNEL })
+        assertEquals("Ekran kendiliğinden açıldı, başka izin sorulmamalı", emptyList<String>(), Health.problems(c).map { it.id })
+
+        // Ekran kapalıyken çalıp açılmayan alarm ve durdurulan uygulama ek sayfaları getirir.
+        dev.sleep(); Thread.sleep(1500)
+        Health.rang(c, System.currentTimeMillis() - Engine.MINUTE)
+        assertEquals(listOf("kilit"), Health.problems(c).map { it.id })
+        Health.noteLost(c)
+        dev.wakeUp(); dev.pressMenu()
+        c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK))
+        confirmPage("3b-otomatik", "Otomatik başlatma")
+        confirmPage("4-kilit", "Kilit ekranı izni")
+        confirmPage("5-pil", "Pil tasarrufu")
+        assertEquals(emptyList<String>(), Health.problems(c).map { it.id })
         Health.pretendXiaomi = false
     }
 }

@@ -74,7 +74,7 @@ object Health {
         }
         if (Alarms.existing(c) != null && !gone) return
         Log.add(c, "UYARI: kurulu alarm silinmiş, telefon uygulamayı durdurmuş")
-        p.edit().putLong("lost", System.currentTimeMillis()).commit()
+        noteLost(c)
     }
 
     /** Vakti geçtiği halde hiç çalmamış dozları kayda yazar ve ana ekranda gösterir. */
@@ -96,8 +96,24 @@ object Health {
         e.commit()
     }
 
+    fun noteLost(c: Context) { prefs(c).edit().putLong("lost", System.currentTimeMillis()).commit() }
     fun missedAt(c: Context): Long? = prefs(c).getLong("missed", 0).takeIf { it > 0 }
     fun forgetMissed(c: Context) { prefs(c).edit().remove("missed").commit() }
+
+    private const val OPENS_WITHIN = 8_000L
+
+    /** Ekran kapalıyken çalan alarmın ekranı kendiliğinden açıp açmadığı izlenir; Xiaomi'nin kilit ekranı izni ancak böyle anlaşılır. */
+    fun rang(c: Context, at: Long = System.currentTimeMillis()) {
+        val dark = !c.getSystemService(PowerManager::class.java).isInteractive
+        prefs(c).edit().putLong("darkRing", if (dark) at else 0).commit()
+    }
+    fun screenOpened(c: Context) {
+        val at = prefs(c).getLong("darkRing", 0)
+        if (at > 0 && System.currentTimeMillis() - at < OPENS_WITHIN) prefs(c).edit().putLong("darkRing", 0).commit()
+    }
+    /** Ekranın açılmadığı son alarm; 0: böyle bir sorun görülmedi. */
+    private fun stayedDark(c: Context) =
+        prefs(c).getLong("darkRing", 0).takeIf { System.currentTimeMillis() - it > OPENS_WITHIN } ?: 0
 
     fun testRang(c: Context) { prefs(c).edit().putLong("testAt", System.currentTimeMillis()).commit() }
     /** Deneme sürerken gerçek alarm geldiyse ekranda o görünür. */
@@ -165,24 +181,25 @@ object Health {
             })
         val lost = prefs(c).getLong("lost", 0)
         /** Telefonun kesin bildirmediği ayar: "Yaptım" denene kadar, sonra da kapandığı anlaşılırsa sorulur. */
-        fun ask(p: Problem) {
+        fun ask(p: Problem, since: Long = lost) {
             val ok = prefs(c).getLong("ok-${p.id}", 0)
             val closedLater = prefs(c).getBoolean("on-${p.id}", false) && p.ops.any { miui(c, it) == false }
-            if (ok == 0L || ok < lost || closedLater) add(p)
+            if (ok == 0L || ok < since || closedLater) add(p)
         }
         if (xiaomi) {
-            ask(Problem("otomatik", "Otomatik başlatma", "Bu kapalıysa telefon alarmı silebilir. Açılan listede " +
-                "“İlaç Takip” yazısını bulup yanındaki düğmeyi açın.", "Listeyi aç", true, listOf(AUTOSTART)) {
+            ask(Problem("otomatik", "Otomatik başlatma", "Açılan listede bu satırı bulun ve düğmesini açın:", "Listeyi aç", true, listOf(AUTOSTART)) {
                 open(it, Intent().setClassName("com.miui.securitycenter",
                     "com.miui.permcenter.autostart.AutoStartManagementActivity"))
             })
-            ask(Problem("kilit", "Kilit ekranı izni", "Açılan sayfada ikisini de açın:\n• Kilit ekranında göster\n" +
+            // Bu iki sayfa yalnızca gerçekten sorun görülünce sorulur; herkesi baştan uğraştırmaz.
+            val dark = stayedDark(c)
+            if (dark > 0) ask(Problem("kilit", "Kilit ekranı izni", "Alarm çaldı ama ekran açılmadı. Açılan sayfada ikisini de açın:\n• Kilit ekranında göster\n" +
                 "• Arka planda yeni pencere aç", "Sayfayı aç", true, listOf(LOCK_SCREEN, BACKGROUND_WINDOW)) {
                 val i = Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", it.packageName)
                 open(it, Intent(i).setClassName("com.miui.securitycenter",
                     "com.miui.permcenter.permissions.PermissionsEditorActivity"), i)
-            })
-            ask(Problem("pil-xiaomi", "Pil tasarrufu", "Açılan sayfada “Kısıtlama yok” seçeneğine dokunun.",
+            }, dark)
+            if (lost > 0) ask(Problem("pil-xiaomi", "Pil tasarrufu", "Açılan sayfada “Kısıtlama yok” seçeneğine dokunun.",
                 "Sayfayı aç", true) {
                 open(it, Intent().setClassName("com.miui.powerkeeper", "com.miui.powerkeeper.ui.HiddenAppsConfigActivity")
                     .putExtra("package_name", it.packageName).putExtra("package_label", "İlaç Takip"))
@@ -204,6 +221,7 @@ object Health {
         appendLine("İlaç Takip ${c.packageManager.getPackageInfo(c.packageName, 0).versionName}")
         appendLine("${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}, ${Build.DISPLAY}")
         appendLine("Sorunlar: " + problems(c).joinToString { it.id }.ifEmpty { "yok" })
+        if (stayedDark(c) > 0) appendLine("Ekran açılmadı: ${moment(stayedDark(c))}")
         if (xiaomi) appendLine("Xiaomi izinleri: otomatik=${miui(c, AUTOSTART)} kilit=${miui(c, LOCK_SCREEN)} pencere=${miui(c, BACKGROUND_WINDOW)}")
         appendLine("Sıradaki: ${Alarms.next(c)?.let(::moment) ?: "yok"}, sistemde kurulu: ${Alarms.existing(c) != null}")
         appendLine()

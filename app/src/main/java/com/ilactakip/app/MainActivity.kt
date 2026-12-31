@@ -18,6 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -294,10 +295,12 @@ private fun SetupScreen(resumed: Int, close: () -> Unit) {
             Title(problem.title)
             ScrollArea {
                 Text(problem.text, fontSize = big(26), lineHeight = big(34), color = Navy)
+                if (problem.id == "otomatik") ExampleRow()
             }
             val again = problem.confirm && opened == problem.id
             if (again) BigButton("Yaptım", big(28), 72.dp, Blue, Color.White, icon = R.drawable.ic_check) {
                 if (!Health.confirm(c, problem, warned == problem.id)) warned = problem.id
+                testing = false
                 refresh++
             }
             BigButton(problem.button, big(28), 72.dp, if (again) Color.White else Blue, if (again) Blue else Color.White,
@@ -321,6 +324,20 @@ private fun SetupScreen(resumed: Int, close: () -> Unit) {
             BigButton("Alarmı dene", big(28), 72.dp, if (testing) Color.White else Blue, if (testing) Blue else Color.White,
                 border = if (testing) BorderStroke(2.dp, Blue) else null) { Alarms.startTest(c); testing = true }
             if (Health.tested(c)) BigButton("Bitti", big(28), 72.dp, Blue, Color.White, onClick = close) else later(close)
+        }
+    }
+}
+
+/** Telefonun listesinde aranacak satırın resmi: simge, ad ve açık düğme. Dokunulmaz. */
+@Composable
+private fun ExampleRow() = Card(BorderStroke(2.dp, Line)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).background(Blue, RoundedCornerShape(12.dp)), Alignment.Center) {
+            Icon(painterResource(R.drawable.ic_pill), null, Modifier.size(28.dp), Color.White)
+        }
+        Text("İlaç Takip", Modifier.weight(1f), fontSize = big(24), fontWeight = FontWeight.SemiBold, color = Navy)
+        Box(Modifier.size(60.dp, 34.dp).background(Blue, RoundedCornerShape(17.dp)).padding(4.dp), Alignment.CenterEnd) {
+            Box(Modifier.size(26.dp).background(Color.White, RoundedCornerShape(13.dp)))
         }
     }
 }
