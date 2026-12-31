@@ -72,8 +72,8 @@ class ScreensTest {
         tap("Tamam")
         dev.pressBack()
         // Alarm ekranı: iki ilaç aynı anda.
-        store.save(Medicine("a-$prefix", "Tansiyon ilacı", null, listOf(DoseTime(now, 0))))
-        store.save(Medicine("b-$prefix", "Şeker ilacı", null, listOf(DoseTime(now, 0))))
+        store.save(Medicine("a-$prefix", "Tansiyon ilacı", null, listOf(DoseTime(now, System.currentTimeMillis() - 2 * Engine.MINUTE))))
+        store.save(Medicine("b-$prefix", "Şeker ilacı", null, listOf(DoseTime(now, System.currentTimeMillis() - 2 * Engine.MINUTE))))
         Alarms.changed(c)
         get(By.textContains("Şimdi içilecek"), "sırası gelen ilaç"); Thread.sleep(600); shot("8-liste")
         val end = System.currentTimeMillis() + 30_000
