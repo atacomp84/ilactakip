@@ -66,7 +66,13 @@ object Health {
     fun noticeLostAlarm(c: Context) {
         val p = prefs(c)
         if (p.getLong("armed", 0) == 0L || p.getInt("boots", 0) != boots(c) || p.getLong("updated", 0) != updated(c)) return
-        if (Alarms.existing(c) != null) return
+        // Zorla durdurmada bazı sürümler kaydı bırakıp yalnızca alarmı siler; o yüzden sistemin sıradaki alarmına da bakılır.
+        val am = c.getSystemService(AlarmManager::class.java)
+        val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        val gone = exact && p.getLong("armed", 0).let { at ->
+            at > System.currentTimeMillis() + 5_000 && (am.nextAlarmClock?.triggerTime ?: Long.MAX_VALUE) > at + 1_000
+        }
+        if (Alarms.existing(c) != null && !gone) return
         Log.add(c, "UYARI: kurulu alarm silinmiş, telefon uygulamayı durdurmuş")
         p.edit().putLong("lost", System.currentTimeMillis()).commit()
     }
@@ -168,8 +174,8 @@ object Health {
                 open(it, Intent().setClassName("com.miui.securitycenter",
                     "com.miui.permcenter.autostart.AutoStartManagementActivity"))
             })
-            ask(Problem("kilit", "Kilit ekranı izni", "Açılan sayfada “Kilit ekranında göster” ve “Arka planda çalışırken " +
-                "yeni pencere aç” izinlerinin ikisini de verin.", "Sayfayı aç", true, listOf(LOCK_SCREEN, BACKGROUND_WINDOW)) {
+            ask(Problem("kilit", "Kilit ekranı izni", "Açılan sayfada ikisini de açın:\n• Kilit ekranında göster\n" +
+                "• Arka planda yeni pencere aç", "Sayfayı aç", true, listOf(LOCK_SCREEN, BACKGROUND_WINDOW)) {
                 val i = Intent("miui.intent.action.APP_PERM_EDITOR").putExtra("extra_pkgname", it.packageName)
                 open(it, Intent(i).setClassName("com.miui.securitycenter",
                     "com.miui.permcenter.permissions.PermissionsEditorActivity"), i)

@@ -13,6 +13,7 @@ state() {
   echo "  ustte: $(sh_ dumpsys activity activities | grep -m1 -E 'topResumedActivity|ResumedActivity' | grep -o "$P/[.A-Za-z]*")"
   echo "  bildirim: $(sh_ dumpsys notification --noredact | grep -c "NotificationRecord.*pkg=$P")"
   echo "  ses: $(sh_ dumpsys audio | grep -E 'usage=USAGE_ALARM' | grep -c 'state:started')"
+  echo "  son ses kaydı: $(sh_ cat /data/user_de/0/$P/files/kayit.txt | grep -E 'başladı|başlamadı' | tail -1)"
 }
 # check AD: ekran açık, alarm ekranı üstte ve alarm sesi çalıyor olmalı.
 check() {
@@ -44,7 +45,7 @@ sh_ dumpsys deviceidle whitelist +$P >/dev/null
 sh_ am force-stop $P; sh_ pm clear $P >/dev/null; sh_ pm grant $P android.permission.POST_NOTIFICATIONS
 T=$(( ($(now) / 60 + 2) * 60 ))           # ilaç saati: iki dakika sonrası
 M=$(( 10#$(sh_ date -d "@$T" +%H) * 60 + 10#$(sh_ date -d "@$T" +%M) ))
-J="[{&quot;id&quot;:&quot;soguk&quot;,&quot;name&quot;:&quot;Deneme ilacı&quot;,&quot;times&quot;:[{&quot;minute&quot;:$M,&quot;since&quot;:0}]}]"
+J="[{&quot;id&quot;:&quot;soguk&quot;,&quot;name&quot;:&quot;Deneme ilacı&quot;,&quot;times&quot;:[{&quot;minute&quot;:$M,&quot;since&quot;:$(now)000}]}]"
 echo "<?xml version='1.0' encoding='utf-8' standalone='yes' ?><map><string name=\"medicines\">$J</string></map>" > /tmp/ilac.xml
 adb push /tmp/ilac.xml /data/local/tmp/ilac.xml >/dev/null
 sh_ "chmod 644 /data/local/tmp/ilac.xml; run-as $P mkdir -p shared_prefs; run-as $P cp /data/local/tmp/ilac.xml shared_prefs/ilac.xml"
@@ -61,7 +62,8 @@ sleepy; jump $(( T + 1795 )); sleep 6
 check "cevapsız alarmın yarım saat sonraki tekrarı" soguk-2
 
 # Gün boyu cevap yok; ertesi gün aynı saatte çalmalı.
-sleep 2; sh_ input keyevent KEYCODE_SLEEP; jump $(( T + 11400 )); sleep 5; sleepy
+sleep 5; sh_ input keyevent KEYCODE_SLEEP; sleep 185 # önceki alarmın sesi bitsin; gerçekte de arada saatler var
+jump $(( T + 11400 )); sleep 5; sleepy
 jump $(( T + 86395 )); sleep 6
 check "ertesi gün" soguk-3
 

@@ -16,6 +16,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
 import androidx.core.app.ServiceCompat
 
 /** Alarm sesini ve titreşimi verir; üç dakika sonra ya da "Aldım" denince susar. */
@@ -62,7 +63,9 @@ class RingService : Service() {
 
     private fun startSound() {
         val sounds = listOf(RingtoneManager.TYPE_ALARM, RingtoneManager.TYPE_RINGTONE, RingtoneManager.TYPE_NOTIFICATION)
-            .mapNotNull<Int, Uri> { RingtoneManager.getActualDefaultRingtoneUri(this, it) }
+            .mapNotNull<Int, Uri> { RingtoneManager.getActualDefaultRingtoneUri(this, it) } +
+            // Telefonun kilidi henüz açılmamışken yalnızca bu adres okunabilir.
+            Settings.System.DEFAULT_ALARM_ALERT_URI
         for (uri in sounds) {
             val p = MediaPlayer()
             try {

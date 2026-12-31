@@ -125,7 +125,7 @@ object Alarms {
             if (ring.isEmpty()) " alınmadı sayıldı" else " çalıyor")
         if (ring.isNotEmpty()) ring(c, names(ring))
         if (last.isNotEmpty()) {
-            if (ring.isEmpty()) c.getSystemService(NotificationManager::class.java).cancel(WAITING_ID)
+            if (ringing(c).isEmpty()) silence(c)
             show(c, MISSED_ID, NotificationCompat.Builder(c, MISSED).setSmallIcon(R.drawable.ic_pill)
                 .setContentTitle("Alınmadı görünüyor").setContentText(names(last))
                 .setContentIntent(activity(c, MainActivity::class.java)).setAutoCancel(true).build())
@@ -240,7 +240,8 @@ class AlarmReceiver : BroadcastReceiver() {
 class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         Log.add(c, "Yeniden kuruldu: ${i.action?.substringAfterLast('.')}")
-        Health.noticeMissed(c)
+        // Saat değişince geçmişte kalan dozlar "çalmadı" sayılmasın.
+        if (i.action != Intent.ACTION_TIME_CHANGED && i.action != Intent.ACTION_TIMEZONE_CHANGED) Health.noticeMissed(c)
         Alarms.arm(c)
     }
 }

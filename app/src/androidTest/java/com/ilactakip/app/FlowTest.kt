@@ -70,7 +70,7 @@ class FlowTest {
 
         // Fotoğraflı ikinci ilaç, saati bir sonraki dakika.
         val soon = LocalTime.now().plusMinutes(1).let { it.hour * 60 + it.minute }
-        store.save(Medicine("test", "Şeker ilacı", fakePhoto("t.jpg", Color.rgb(194, 65, 12)), listOf(DoseTime(soon, 0))))
+        store.save(Medicine("test", "Şeker ilacı", fakePhoto("t.jpg", Color.rgb(194, 65, 12)), listOf(DoseTime(soon, System.currentTimeMillis() - Engine.MINUTE))))
         Alarms.changed(c)
         find("Şeker ilacı"); shot("3-liste")
 

@@ -289,14 +289,11 @@ private fun SetupScreen(resumed: Int, close: () -> Unit) {
 
     Page {
         if (problem != null) {
-            Text("İzinler  ${total - left.size + 1} / $total", fontSize = big(22), fontWeight = FontWeight.SemiBold, color = Muted)
+            Text(if (warned == problem.id) "Hâlâ kapalı görünüyor" else "İzinler  ${total - left.size + 1} / $total",
+                fontSize = big(22), fontWeight = FontWeight.SemiBold, color = if (warned == problem.id) Rust else Muted)
             Title(problem.title)
             ScrollArea {
                 Text(problem.text, fontSize = big(26), lineHeight = big(34), color = Navy)
-                if (warned == problem.id) Text("Telefon bu iznin hâlâ kapalı olduğunu söylüyor. Bir kez daha bakın.",
-                    fontSize = big(24), lineHeight = big(30), fontWeight = FontWeight.SemiBold, color = Rust)
-                else if (problem.confirm && opened == problem.id) Text("Açtıysanız “Yaptım”a basın.", fontSize = big(24),
-                    fontWeight = FontWeight.SemiBold, color = Navy)
             }
             val again = problem.confirm && opened == problem.id
             if (again) BigButton("Yaptım", big(28), 72.dp, Blue, Color.White, icon = R.drawable.ic_check) {

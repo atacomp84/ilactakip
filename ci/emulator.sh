@@ -17,6 +17,7 @@ run -e class com.ilactakip.app.SetupTest -e prefix telefon
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 1.3; sleep 3
 run -e class com.ilactakip.app.ScreensTest -e prefix kucuk
 run -e class com.ilactakip.app.SetupTest -e prefix kucuk
+adb shell run-as com.ilactakip.app cat /data/user_de/0/com.ilactakip.app/files/kayit.txt | tail -80
 adb logcat -d -s AndroidRuntime:E | tail -100 | tee shots/logcat.txt
 adb pull /sdcard/Android/data/com.ilactakip.app/files shots/ || true
 [ "$(grep -c '^OK (' shots/result.txt)" = 5 ]
