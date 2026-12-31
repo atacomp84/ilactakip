@@ -65,6 +65,7 @@ object Alarms {
     private const val WAITING_ID = 3
     const val RING_FOR = 3 * Engine.MINUTE
     const val TEST = "com.ilactakip.app.TEST"
+    const val SECOND = "com.ilactakip.app.SECOND"
     private const val TEST_TEXT = "Deneme alarmı"
 
     // CLEAR_TASK: cevapsız kalmış eski alarm ekranı yeniden kullanılmasın; yeni ekran telefonu uyandırsın.
@@ -93,16 +94,24 @@ object Alarms {
         Engine.next(it.medicines, it.taken, it.nags, System.currentTimeMillis(), ZoneId.systemDefault())
     }
 
-    /** Sıradaki tek alarmı kurar. İlaç bilgisi her değiştiğinde çağrılır. */
+    /** Asıl alarm uygulamaya ulaşmazsa bir dakika sonra çalan ikinci alarm; ulaştıysa sessizce geçer. */
+    private fun second(c: Context, flags: Int): PendingIntent? = PendingIntent.getBroadcast(
+        c, 2, Intent(c, AlarmReceiver::class.java).setAction(SECOND), flags or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    /** Sıradaki alarmı ve yedeğini kurar. İlaç bilgisi her değiştiğinde çağrılır. */
     @Synchronized fun arm(c: Context) {
         val next = next(c)
         if (next == null) {
-            existing(c)?.let { c.getSystemService(AlarmManager::class.java).cancel(it); it.cancel() }
+            listOfNotNull(existing(c), second(c, PendingIntent.FLAG_NO_CREATE))
+                .forEach { c.getSystemService(AlarmManager::class.java).cancel(it); it.cancel() }
         } else {
-            set(c, maxOf(next, System.currentTimeMillis() + 500), PendingIntent.getBroadcast(
+            val at = maxOf(next, System.currentTimeMillis() + 500)
+            set(c, at, PendingIntent.getBroadcast(
                 c, 0, Intent(c, AlarmReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             ))
+            set(c, at + Engine.MINUTE, second(c, PendingIntent.FLAG_UPDATE_CURRENT)!!)
         }
         Health.armed(c, next ?: 0)
     }
@@ -233,8 +242,11 @@ fun moment(at: Long): String =
     Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM HH:mm"))
 
 class AlarmReceiver : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) =
-        if (i.action == Alarms.TEST) Alarms.fireTest(c) else Alarms.fire(c, "Alarm")
+    override fun onReceive(c: Context, i: Intent) = when (i.action) {
+        Alarms.TEST -> Alarms.fireTest(c)
+        Alarms.SECOND -> Alarms.fire(c, "İkinci alarm")
+        else -> Alarms.fire(c, "Alarm")
+    }
 }
 
 /** Telefon yeniden açılınca, saat değişince veya uygulama güncellenince alarmı yeniden kurar. */

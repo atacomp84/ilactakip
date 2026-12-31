@@ -8,6 +8,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -43,14 +44,15 @@ class SetupTest {
     private fun exempt() = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
 
     /** Önceki denemeden kalan "durduruldu" ve "ekran açılmadı" izleri. */
-    private fun forgetSigns() {
+    @After fun forgetSigns() {
+        Health.pretendXiaomi = false
         c.alwaysReadable().getSharedPreferences("durum", Context.MODE_PRIVATE).edit().remove("lost").remove("darkRing").commit()
     }
 
     @Test fun izinlerVeDeneme() {
+        forgetSigns()
         Health.pretendXiaomi = true; dev.wakeUp(); dev.pressMenu()
         Health.forgetConfirmations(c)
-        forgetSigns()
         dev.executeShellCommand("dumpsys deviceidle whitelist -${c.packageName}")
         assertFalse(exempt())
         c.startActivity(c.packageManager.getLaunchIntentForPackage(c.packageName)!!
@@ -67,7 +69,8 @@ class SetupTest {
         assertNull(dev.findObject(By.text("Yaptım")))
         fun confirmPage(n: String, title: String) {
             find(title)
-            (dev.findObject(By.text("Listeyi aç")) ?: dev.findObject(By.text("Sayfayı aç"))).click()
+            Thread.sleep(800) // önceki sayfanın düğmesi yakalanmasın
+            tap(if (title == "Otomatik başlatma") "Listeyi aç" else "Sayfayı aç")
             dev.wait(Until.gone(By.textContains("İzinler  ")), 15_000)
             Thread.sleep(1500)
             dev.pressBack()
@@ -104,7 +107,5 @@ class SetupTest {
         confirmPage("4-kilit", "Kilit ekranı izni")
         confirmPage("5-pil", "Pil tasarrufu")
         assertEquals(emptyList<String>(), Health.problems(c).map { it.id })
-        Health.pretendXiaomi = false
-        forgetSigns()
     }
 }
