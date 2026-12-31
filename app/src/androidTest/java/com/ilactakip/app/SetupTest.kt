@@ -37,7 +37,8 @@ class SetupTest {
     }!!.click()
     private fun page(n: String, title: String) {
         find(title); Thread.sleep(700); shot(n)
-        assertNull("$prefix: $title sığmıyor", dev.findObject(By.textContains("Aşağıda devamı var")))
+        // Sayfa değişirken eski düğüm bir an kalabiliyor; yerleşmiş sayfada devam işareti olmamalı.
+        assertTrue("$prefix: $title sığmıyor", dev.wait(Until.gone(By.textContains("Aşağıda devamı var")), 3_000))
     }
     private fun exempt() = c.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(c.packageName)
 
