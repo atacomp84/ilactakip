@@ -36,7 +36,7 @@ dump() {
   adb logcat -b all -d -v time | grep -iE "$P|AlarmManager|BroadcastQueue|am_kill|am_proc|force.?stop|PACKAGE_|DeviceIdle" | tail -150
 }
 adb logcat -G 16M
-for n in 1 2 3 4 5; do
+for n in 1 2; do
 adb logcat -b all -c; T0=1
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk >/dev/null
 # İlk kurulum: hiçbir izin verilmemiş. Tek düğme bildirim iznini sordurmalı.
